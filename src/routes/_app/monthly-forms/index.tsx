@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ComingSoonPage } from '@/pages/coming-soon/ComingSoonPage'
+import { myMonthlyFormsQuery } from '@/lib/hooks/useMonthlyForms'
+import { MyMonthlyFormsPage } from '@/pages/monthly-forms/MyMonthlyFormsPage'
 
 export const Route = createFileRoute('/_app/monthly-forms/')({
-  component: () => <ComingSoonPage title="Minhas fichas" description="Fichas mensais enviadas e o histórico de cada mês." />,
+  loader: ({ context }) => context.queryClient.ensureQueryData(myMonthlyFormsQuery()),
+  component: MyMonthlyFormsPage,
 })
