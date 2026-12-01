@@ -10,6 +10,12 @@ export const monthlyFormKeys = {
   detail: (linkId: string, reference: string) => [...monthlyFormKeys.all, 'detail', linkId, reference] as const,
 }
 
+export const reviewKeys = {
+  all: ['review'] as const,
+  queue: () => [...reviewKeys.all, 'queue'] as const,
+  form: (id: string) => [...reviewKeys.all, 'form', id] as const,
+}
+
 export const serviceUserKeys = {
   all: ['service-users'] as const,
 }

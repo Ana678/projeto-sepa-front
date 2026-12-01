@@ -14,7 +14,7 @@ export type Modality =
 export type RowStatus = 'ongoing' | 'startedThisMonth' | 'droppedOut' | 'lostSpotForAbsences' | 'discharged' | 'referred'
 export type LinkType = 'fourthYear' | 'fifthYear' | 'extension' | 'graduate' | 'technician'
 
-type ApiFormStatus = 'RASCUNHO' | 'AGUARDANDO_SUPERVISOR' | 'VALIDADA' | 'DEVOLVIDA' | 'ATRASADA'
+export type ApiFormStatus = 'RASCUNHO' | 'AGUARDANDO_SUPERVISOR' | 'VALIDADA' | 'DEVOLVIDA' | 'ATRASADA'
 type ApiModality = 'PLANTAO_PSICOLOGICO' | 'PSICOTERAPIA' | 'NEUROPSICOLOGIA' | 'ATENCAO_PSICOLOGICA' | 'PSICOPEDAGOGIA' | 'GRUPO' | 'OUTRA'
 type ApiRowStatus =
   | 'SEGUE_EM_ATENDIMENTO'
@@ -23,7 +23,7 @@ type ApiRowStatus =
   | 'PERDEU_VAGA_POR_FALTAS'
   | 'ALTA_ENCERRAMENTO'
   | 'ENCAMINHADO'
-type ApiLinkType = 'QUARTO_ANO' | 'QUINTO_ANO' | 'EXTENSAO' | 'POS_GRADUACAO' | 'TECNICO'
+export type ApiLinkType = 'QUARTO_ANO' | 'QUINTO_ANO' | 'EXTENSAO' | 'POS_GRADUACAO' | 'TECNICO'
 
 const FORM_STATUS: Record<ApiFormStatus, MonthlyFormStatus> = {
   RASCUNHO: 'draft',
@@ -67,6 +67,8 @@ const MODALITY_TO_API = invert(MODALITY)
 const ROW_STATUS_TO_API = invert(ROW_STATUS)
 
 export const toModality = (value: string) => MODALITY[value as ApiModality]
+export const toFormStatus = (value: ApiFormStatus) => FORM_STATUS[value]
+export const toLinkType = (value: ApiLinkType) => LINK_TYPE[value]
 
 export interface FormRow {
   /** Id da linha salva, ou id temporário gerado no navegador para linha nova. */
@@ -135,7 +137,7 @@ interface ApiRow {
   dates: string[]
 }
 
-interface ApiForm {
+export interface ApiForm {
   id: string | null
   linkId: string
   reference: string
@@ -168,7 +170,7 @@ interface ApiMyForms {
 
 const toSummary = (summary: ApiSummary): FormSummary => ({ ...summary, status: FORM_STATUS[summary.status] })
 
-const toForm = (form: ApiForm): MonthlyForm => ({
+export const toForm = (form: ApiForm): MonthlyForm => ({
   ...form,
   status: FORM_STATUS[form.status],
   noSessionsReason: form.noSessionsReason ?? '',

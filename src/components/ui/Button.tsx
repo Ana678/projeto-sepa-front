@@ -9,7 +9,8 @@ const variants: Record<Variant, string> = {
   secondary:
     'border border-sepa-200 dark:border-sepa-700 bg-white dark:bg-slate-900 text-sepa-700 dark:text-sepa-200 hover:bg-sepa-50 dark:hover:bg-sepa-900/50 disabled:text-slate-400 dark:disabled:text-slate-500',
   ghost: 'text-sepa-700 dark:text-sepa-200 hover:bg-sepa-50 dark:hover:bg-sepa-900/50',
-  delete: 'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 focus-visible:outline-red-500',
+  delete:
+    'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 focus-visible:outline-red-500 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 dark:disabled:text-slate-400',
   danger:
     'border border-red-200 dark:border-red-800 bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40',
 }

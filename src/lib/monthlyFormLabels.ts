@@ -1,6 +1,7 @@
 import type { BadgeTone } from '@/components/ui/Badge'
 import type { OptionTone } from '@/components/ui/SelectMenu'
 import type { LinkType, Modality, MonthlyFormStatus, RowStatus } from '@/lib/api/monthlyForms'
+import type { FormEventType } from '@/lib/api/review'
 
 export const MODALITIES: Modality[] = [
   'psychologicalDuty',
@@ -46,3 +47,12 @@ export const ROW_STATUS_OPTIONS: { value: RowStatus; label: string; description?
   { value: 'discharged', label: 'Alta / encerramento', description: 'Processo encerrado', tone: 'success' },
   { value: 'referred', label: 'Encaminhado', description: 'Interno, externo ou lista de espera', tone: 'info' },
 ]
+
+export const FORM_EVENT_LABELS: Record<FormEventType, string> = {
+  created: 'Criada',
+  submitted: 'Enviada',
+  returned: 'Devolvida para correção',
+  resubmitted: 'Reenviada',
+  validated: 'Validada',
+  changed: 'Alterada',
+}

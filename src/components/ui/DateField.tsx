@@ -7,6 +7,7 @@ interface Props {
   id?: string
   value: string
   onChange: (iso: string) => void
+  min?: string
   max?: string
   disabled?: boolean
 }
@@ -23,9 +24,9 @@ const WEEKDAYS = [
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-export function DateField({ id, value, onChange, max, disabled }: Props) {
+export function DateField({ id, value, onChange, min, max, disabled }: Props) {
   const [view, setView] = useState(() => {
-    const start = value || max || localToday()
+    const start = value || max || min || localToday()
     return { year: Number(start.slice(0, 4)), month: Number(start.slice(5, 7)) }
   })
   const { year, month } = view
@@ -33,6 +34,7 @@ export function DateField({ id, value, onChange, max, disabled }: Props) {
   const firstWeekday = new Date(year, month - 1, 1).getDay()
   const isoOf = (day: number) => `${year}-${pad2(month)}-${pad2(day)}`
   const nextMonthBlocked = !!max && isoOf(daysInMonth) >= max
+  const previousMonthBlocked = !!min && isoOf(1) <= min
   const moveMonth = (delta: number) => {
     const m = month + delta
     setView({ year: year + Math.floor((m - 1) / 12), month: ((m - 1 + 12) % 12) + 1 })
@@ -58,8 +60,9 @@ export function DateField({ id, value, onChange, max, disabled }: Props) {
               <button
                 type="button"
                 aria-label="Mês anterior"
+                disabled={previousMonthBlocked}
                 onClick={() => moveMonth(-1)}
-                className="flex size-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="flex size-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-slate-800"
               >
                 <Icon name="chevron_left" size={20} />
               </button>
@@ -84,13 +87,13 @@ export function DateField({ id, value, onChange, max, disabled }: Props) {
               ))}
               {Array.from({ length: daysInMonth }, (_, index) => {
                 const iso = isoOf(index + 1)
-                const isFuture = !!max && iso > max
+                const isOutOfRange = (!!max && iso > max) || (!!min && iso < min)
                 const isSelected = iso === value
                 return (
                   <button
                     key={iso}
                     type="button"
-                    disabled={isFuture}
+                    disabled={isOutOfRange}
                     aria-pressed={isSelected}
                     aria-label={formatDateBR(iso)}
                     // o dia 1 começa na coluna do seu dia da semana
@@ -103,7 +106,7 @@ export function DateField({ id, value, onChange, max, disabled }: Props) {
                       'flex size-8 items-center justify-center rounded-lg text-sm tabular-nums',
                       isSelected
                         ? 'bg-sepa-600 font-semibold text-white dark:bg-sepa-400 dark:text-sepa-950'
-                        : isFuture
+                        : isOutOfRange
                           ? 'cursor-not-allowed text-slate-300 dark:text-slate-600'
                           : 'text-slate-700 hover:bg-sepa-50 dark:text-slate-200 dark:hover:bg-sepa-900/60',
                     )}

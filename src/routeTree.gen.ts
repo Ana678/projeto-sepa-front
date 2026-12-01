@@ -23,6 +23,7 @@ import { Route as AppRegistryGroupActivitiesRouteImport } from './routes/_app/re
 import { Route as AppRegistryServiceUsersRouteImport } from './routes/_app/registry/service-users'
 import { Route as AppReviewIndexRouteImport } from './routes/_app/review/index'
 import { Route as AppReviewSessionRecordsRouteImport } from './routes/_app/review/session-records'
+import { Route as AppReviewFormsFormIdRouteImport } from './routes/_app/review/forms/$formId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -94,6 +95,11 @@ const AppReviewSessionRecordsRoute = AppReviewSessionRecordsRouteImport.update({
   path: '/review/session-records',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReviewFormsFormIdRoute = AppReviewFormsFormIdRouteImport.update({
+  id: '/review/forms/$formId',
+  path: '/review/forms/$formId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/review/session-records': typeof AppReviewSessionRecordsRoute
   '/monthly-forms/': typeof AppMonthlyFormsIndexRoute
   '/review/': typeof AppReviewIndexRoute
+  '/review/forms/$formId': typeof AppReviewFormsFormIdRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/review/session-records': typeof AppReviewSessionRecordsRoute
   '/monthly-forms': typeof AppMonthlyFormsIndexRoute
   '/review': typeof AppReviewIndexRoute
+  '/review/forms/$formId': typeof AppReviewFormsFormIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/_app/review/session-records': typeof AppReviewSessionRecordsRoute
   '/_app/monthly-forms/': typeof AppMonthlyFormsIndexRoute
   '/_app/review/': typeof AppReviewIndexRoute
+  '/_app/review/forms/$formId': typeof AppReviewFormsFormIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/review/session-records'
     | '/monthly-forms/'
     | '/review/'
+    | '/review/forms/$formId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/review/session-records'
     | '/monthly-forms'
     | '/review'
+    | '/review/forms/$formId'
   id:
     | '__root__'
     | '/_app'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/_app/review/session-records'
     | '/_app/monthly-forms/'
     | '/_app/review/'
+    | '/_app/review/forms/$formId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -296,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReviewSessionRecordsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/review/forms/$formId': {
+      id: '/_app/review/forms/$formId'
+      path: '/review/forms/$formId'
+      fullPath: '/review/forms/$formId'
+      preLoaderRoute: typeof AppReviewFormsFormIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -312,6 +331,7 @@ interface AppRouteChildren {
   AppReviewSessionRecordsRoute: typeof AppReviewSessionRecordsRoute
   AppMonthlyFormsIndexRoute: typeof AppMonthlyFormsIndexRoute
   AppReviewIndexRoute: typeof AppReviewIndexRoute
+  AppReviewFormsFormIdRoute: typeof AppReviewFormsFormIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -327,6 +347,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppReviewSessionRecordsRoute: AppReviewSessionRecordsRoute,
   AppMonthlyFormsIndexRoute: AppMonthlyFormsIndexRoute,
   AppReviewIndexRoute: AppReviewIndexRoute,
+  AppReviewFormsFormIdRoute: AppReviewFormsFormIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
