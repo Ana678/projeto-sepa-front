@@ -1,6 +1,6 @@
 import type { BadgeTone } from '@/components/ui/Badge'
 import type { OptionTone } from '@/components/ui/SelectMenu'
-import type { LinkType, Modality, MonthlyFormStatus, RowStatus } from '@/lib/api/monthlyForms'
+import type { LinkType, Modality, MonthlyFormStatus, PractitionerLink, RowStatus } from '@/lib/api/monthlyForms'
 
 export const MODALITIES: Modality[] = [
   'psychologicalDuty',
@@ -28,6 +28,17 @@ export const LINK_TYPE_LABELS: Record<LinkType, string> = {
   extension: 'Extensão',
   graduate: 'Pós-graduação',
   technician: 'Técnico',
+}
+
+/** Nome do vínculo nas telas: "Estágio · 4º ano", "Extensão · Projeto Acolher". */
+export function linkLabel(link: Pick<PractitionerLink, 'type' | 'project'>): string {
+  const internship = link.type === 'fourthYear' || link.type === 'fifthYear'
+  return [internship && 'Estágio', LINK_TYPE_LABELS[link.type], link.project].filter(Boolean).join(' · ')
+}
+
+/** Vínculo + supervisor, para subtítulos. */
+export function linkDescription(link: Pick<PractitionerLink, 'type' | 'project' | 'supervisorName'>): string {
+  return [linkLabel(link), link.supervisorName && `Supervisão: ${link.supervisorName}`].filter(Boolean).join(' · ')
 }
 
 export const FORM_STATUS_BADGES: Record<MonthlyFormStatus, { tone: BadgeTone; label: string }> = {
