@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ComingSoonPage } from '@/pages/coming-soon/ComingSoonPage'
+import { reviewQueueQuery } from '@/lib/hooks/useReview'
+import { ReviewQueuePage } from '@/pages/review/ReviewQueuePage'
 
 export const Route = createFileRoute('/_app/review/')({
-  component: () => <ComingSoonPage title="Validar fichas" description="Fichas dos seus atuantes aguardando validação ou devolução." />,
+  loader: ({ context }) => context.queryClient.ensureQueryData(reviewQueueQuery()),
+  component: ReviewQueuePage,
 })

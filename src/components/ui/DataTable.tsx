@@ -44,7 +44,7 @@ export function DataTable<T>({
         {visibleRows.map((row) => {
           const [firstColumn, ...otherColumns] = columns
           return (
-            <li key={rowKey(row)} className="py-3 text-sm">
+            <li key={rowKey(row)} className="relative py-3 text-sm">
               <div className="mb-2">{firstColumn.render(row)}</div>
               <dl className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5">
                 {otherColumns.map((column) => {
@@ -84,7 +84,8 @@ export function DataTable<T>({
             {visibleRows.map((row) => (
               <tr
                 key={rowKey(row)}
-                className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                // relative: um link com after:absolute pode cobrir a linha inteira
+                className="relative border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
                 {columns.map((column) => (
                   <td key={column.key} className={cn('px-3 py-2.5 align-top', column.align === 'right' && 'text-right tabular-nums')}>
