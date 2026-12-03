@@ -106,11 +106,15 @@ export interface FormSummary {
   returnReason: string | null
 }
 
+/** Quem tem duplo vínculo (ex.: estágio e extensão) tem uma ficha por vínculo, cada uma com seu supervisor. */
 export interface PractitionerLink {
   id: string
   type: LinkType
   project: string | null
   supervisorName: string | null
+  /** Ativo no mês corrente. Vínculo inativo (encerrado) só serve para dar nome às fichas do histórico. */
+  active: boolean
+  /** Ficha do mês corrente; sempre null em vínculo inativo. */
   currentForm: FormSummary | null
 }
 
@@ -164,7 +168,15 @@ interface ApiSummary {
 interface ApiMyForms {
   currentReference: string
   currentDeadline: string
-  links: { id: string; type: ApiLinkType; project: string | null; supervisorName: string | null; currentForm: ApiSummary | null }[]
+  /** Os ativos vêm primeiro. */
+  links: {
+    id: string
+    type: ApiLinkType
+    project: string | null
+    supervisorName: string | null
+    active: boolean
+    currentForm: ApiSummary | null
+  }[]
   history: ApiSummary[]
 }
 

@@ -29,3 +29,9 @@ dist-ssr
 
 # TanStack Router
 .tanstack
+
+### Arquivos locais de IA e anotações (não versionar) ###
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+/docs/

@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { IconPending } from '@/components/ui/icons'
@@ -7,7 +7,7 @@ import type { MonthlyForm, MonthlyFormInput, PractitionerLink } from '@/lib/api/
 import { useSaveMonthlyForm, useServiceUsers, useSubmitMonthlyForm } from '@/lib/hooks/useMonthlyForms'
 import { useProfile } from '@/lib/hooks/useProfile'
 import { useToast } from '@/lib/hooks/useToast'
-import { LINK_TYPE_LABELS } from '@/lib/monthlyFormLabels'
+import { linkDescription, linkLabel } from '@/lib/monthlyFormLabels'
 import { formatDateBR, formatDateTimeBR, formatReference } from '@/lib/utils'
 import { FormStatusBadge } from './components/FormStatusBadge'
 import { SessionsCard } from './components/SessionsCard'
@@ -29,10 +29,12 @@ function serverErrorsOf(error: unknown): FormError[] | null {
 interface Props {
   form: MonthlyForm
   link: PractitionerLink
+  /** A pessoa tem mais de um vínculo ativo: mostra o atalho para a ficha do outro. */
+  canSwitchLink?: boolean
 }
 
 /** Edita uma cópia da ficha; a do servidor só muda ao salvar/enviar e então substitui esta. */
-export function MonthlyFormEditor({ form, link }: Props) {
+export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) {
   const navigate = useNavigate()
   const showToast = useToast()
   const { person } = useProfile()
@@ -83,10 +85,6 @@ export function MonthlyFormEditor({ form, link }: Props) {
     })
   }
 
-  const linkDescription = [LINK_TYPE_LABELS[link.type], link.project, link.supervisorName && `Supervisão: ${link.supervisorName}`]
-    .filter(Boolean)
-    .join(' · ')
-
   return (
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -95,9 +93,21 @@ export function MonthlyFormEditor({ form, link }: Props) {
           <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-slate-900 first-letter:uppercase dark:text-slate-50">
             {formatReference(form.reference)}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {person.name} · {linkDescription}
-          </p>
+          {canSwitchLink ? (
+            <>
+              <p className="mt-1 text-base font-medium text-slate-800 dark:text-slate-100">{linkLabel(link)}</p>
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                {[person.name, link.supervisorName && `Supervisão: ${link.supervisorName}`].filter(Boolean).join(' · ')} ·{' '}
+                <Link to="/monthly-forms/new" className="font-medium text-sepa-700 hover:underline dark:text-sepa-200">
+                  Trocar vínculo
+                </Link>
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {person.name} · {linkDescription(link)}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           {!readOnly && (

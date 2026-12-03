@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { monthlyFormQuery, myMonthlyFormsQuery, serviceUsersQuery } from '@/lib/hooks/useMonthlyForms'
-import { FillMonthlyFormPage } from '@/pages/monthly-forms/FillMonthlyFormPage'
+import { FillMonthlyFormError, FillMonthlyFormPage } from '@/pages/monthly-forms/FillMonthlyFormPage'
 
 interface FillFormSearch {
-  /** Id do vínculo. Padrão: o primeiro vínculo da pessoa (a escolha entre dois vem na S1 007). */
+  /** Id do vínculo. Sem ele: o único vínculo ativo, ou a escolha entre eles para quem tem duplo vínculo. */
   link?: string
   /** "yyyy-MM". Padrão: o mês corrente informado pelo back. */
   reference?: string
@@ -17,10 +17,13 @@ export const Route = createFileRoute('/_app/monthly-forms/new')({
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
     const mine = await context.queryClient.ensureQueryData(myMonthlyFormsQuery())
-    const linkId = deps.link ?? mine.links[0]?.id ?? null
+    const activeLinks = mine.links.filter((link) => link.active)
+    // com dois vínculos ativos não dá para adivinhar: a página pede a escolha
+    const linkId = deps.link ?? (activeLinks.length === 1 ? activeLinks[0].id : null)
     const reference = deps.reference ?? mine.currentReference
     if (linkId) {
       await Promise.all([
+        // o back responde 400 se o vínculo não estava ativo no mês: cai no errorComponent
         context.queryClient.ensureQueryData(monthlyFormQuery(linkId, reference)),
         context.queryClient.prefetchQuery(serviceUsersQuery()),
       ])
@@ -28,6 +31,7 @@ export const Route = createFileRoute('/_app/monthly-forms/new')({
     return { linkId, reference }
   },
   component: FillFormRoute,
+  errorComponent: FillMonthlyFormError,
 })
 
 function FillFormRoute() {
