@@ -24,3 +24,7 @@ export const registryPanelKeys = {
   all: ['registry-panel'] as const,
   month: (reference: string) => [...registryPanelKeys.all, reference] as const,
 }
+
+export const notificationKeys = {
+  all: ['notifications'] as const,
+}
