@@ -10,6 +10,10 @@ import { useReviewQueue } from '@/lib/hooks/useReview'
 import { LINK_TYPE_LABELS } from '@/lib/monthlyFormLabels'
 import { formatDateBR, formatDateTimeBR, formatReference, localToday } from '@/lib/utils'
 import { FormStatusBadge } from '../monthly-forms/components/FormStatusBadge'
+import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Icon } from '@/components/ui/icons'
+import { useSendReminders } from '@/lib/hooks/useReminders'
 
 const describeLink = (linkType: LinkType, project: string | null) => [LINK_TYPE_LABELS[linkType], project].filter(Boolean).join(' · ')
 
@@ -20,6 +24,27 @@ function NotSubmittedBadge({ status }: { status: NotSubmitted['status'] }) {
 export function ReviewQueuePage() {
   const { currentReference, currentDeadline, currentReviewDeadline, toReview, notSubmitted } = useReviewQueue()
   const today = localToday()
+
+  const sendReminders = useSendReminders()
+  const [reminderMessage, setReminderMessage] = useState<string | null>(null)
+
+  function cobrar(linkId: string, name: string) {
+    sendReminders.mutate(
+      {
+        reference: currentReference,
+        linkIds: [linkId],
+      },
+      {
+        onSuccess: (result) => {
+          setReminderMessage(
+            result.enviados
+              ? `Lembrete enviado para ${name}.`
+              : `Não foi necessário enviar um lembrete para ${name}.`,
+          )
+        },
+      },
+    )
+  }
 
   return (
     <>
@@ -34,6 +59,18 @@ export function ReviewQueuePage() {
           até o dia 15 liberam as salas na janela seguinte.
         </Alert>
       </div>
+
+      {reminderMessage && (
+        <Alert tone="success" title="Cobrança realizada">
+          {reminderMessage}
+        </Alert>
+      )}
+
+      {sendReminders.isError && (
+        <Alert tone="error" title="Erro ao enviar lembrete">
+          {sendReminders.error.message}
+        </Alert>
+      )}
 
       <div className="flex flex-col gap-6">
         <Card title="Para validar" description="Fichas enviadas pelos seus atuantes, da mais antiga para a mais recente.">
@@ -95,6 +132,22 @@ export function ReviewQueuePage() {
               { key: 'link', title: 'Vínculo', render: (item) => describeLink(item.linkType, item.project) },
               { key: 'status', title: 'Situação', render: (item) => <NotSubmittedBadge status={item.status} /> },
               { key: 'sessions', title: 'Sessões no rascunho', align: 'right', render: (item) => (item.status ? item.sessionCount : '—') },
+              {
+                key: 'actions',
+                title: 'Ações',
+                align: 'right',
+                render: (item) => (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={sendReminders.isPending}
+                    onClick={() => cobrar(item.linkId, item.practitionerName)}
+                  >
+                    <Icon name="notifications_active" size={16} />
+                    Cobrar
+                  </Button>
+                ),
+              },
             ]}
           />
         </Card>
