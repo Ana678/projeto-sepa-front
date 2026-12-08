@@ -8,12 +8,13 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { SelectMenu } from '@/components/ui/SelectMenu'
 import { StatTile } from '@/components/ui/StatTile'
 import type { LimitStatus, ServiceUserCase } from '@/lib/api/serviceUsers'
-import { useExtendService, useServiceUserCases } from '@/lib/hooks/useServiceUserCases'
+import { useChangeStatus, useExtendService, useServiceUserCases } from '@/lib/hooks/useServiceUserCases'
 import { useToast } from '@/lib/hooks/useToast'
 import { MODALITY_LABELS } from '@/lib/monthlyFormLabels'
 import { canExtend, formatServiceTime, LIMIT_BADGES, OUTCOME_LABELS, UFRN_LINK_LABELS } from '@/lib/serviceUserLabels'
 import { formatDateBR, normalizeText } from '@/lib/utils'
 import { ExtensionModal } from './components/ExtensionModal'
+import { StatusModal } from './components/StatusModal'
 
 type Filter = 'all' | 'attention' | 'extended' | 'closed'
 
@@ -46,10 +47,12 @@ function LimitCell({ item }: { item: ServiceUserCase }) {
 export function ServiceUsersPage() {
   const cases = useServiceUserCases()
   const extend = useExtendService()
+  const changeStatus = useChangeStatus()
   const showToast = useToast()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [extending, setExtending] = useState<ServiceUserCase | null>(null)
+  const [updatingStatus, setUpdatingStatus] = useState<ServiceUserCase | null>(null)
 
   const count = (limit: LimitStatus) => cases.filter((item) => item.limit === limit).length
   const query = normalizeText(search.trim())
@@ -139,16 +142,42 @@ export function ServiceUsersPage() {
               key: 'actions',
               title: <span className="sr-only">Ações</span>,
               align: 'right',
-              render: (item) =>
-                canExtend(item.limit) ? (
-                  <Button size="sm" variant="secondary" onClick={() => setExtending(item)}>
-                    Prorrogar
+              render: (item) => (
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => setUpdatingStatus(item)}>
+                    Situação
                   </Button>
-                ) : null,
+                  {canExtend(item.limit) && (
+                    <Button size="sm" variant="secondary" onClick={() => setExtending(item)}>
+                      Prorrogar
+                    </Button>
+                  )}
+                </div>
+              ),
             },
           ]}
         />
       </Card>
+
+      <StatusModal
+        key={`status-${updatingStatus?.id}`}
+        serviceUser={updatingStatus}
+        isSubmitting={changeStatus.isPending}
+        onClose={() => setUpdatingStatus(null)}
+        onConfirm={(input) => {
+          if (!updatingStatus) return
+          changeStatus.mutate(
+            { id: updatingStatus.id, input },
+            {
+              onSuccess: (updated) => {
+                setUpdatingStatus(null)
+                showToast(`Situação de ${updated.name} atualizada.`)
+              },
+              onError: (error) => showToast(error instanceof Error ? error.message : 'Não foi possível registrar. Tente de novo.'),
+            },
+          )
+        }}
+      />
 
       <ExtensionModal
         key={extending?.id}

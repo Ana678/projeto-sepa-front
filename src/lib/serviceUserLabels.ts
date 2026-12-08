@@ -31,6 +31,8 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
   continuesNextYear: 'Segue no próximo ano',
 }
 
+export const OUTCOMES = Object.keys(OUTCOME_LABELS) as Outcome[]
+
 /** Só faz sentido prorrogar quem está chegando ou já passou de 1 ano. */
 export const canExtend = (limit: LimitStatus) => limit === 'nearOneYear' || limit === 'overOneYear'
 

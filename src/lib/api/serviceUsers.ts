@@ -113,6 +113,28 @@ interface ApiServiceUserCase extends Omit<ServiceUserCase, 'ufrnLink' | 'modalit
   secondOutcome: ApiOutcome | null
 }
 
+const API_OUTCOME = Object.fromEntries(Object.entries(OUTCOME).map(([api, outcome]) => [outcome, api])) as Record<Outcome, ApiOutcome>
+
+/** Uma mudança de situação do caso, com a data e a observação de quem registrou. */
+export interface StatusChange {
+  id: string
+  outcome: Outcome
+  secondOutcome: Outcome | null
+  date: string
+  note: string
+  registeredBy: string
+  registeredAt: string
+}
+
+export interface StatusChangeInput {
+  outcome: Outcome
+  secondOutcome: Outcome | null
+  date: string
+  note: string
+}
+
+type ApiStatusChange = Omit<StatusChange, 'outcome' | 'secondOutcome'> & { outcome: ApiOutcome; secondOutcome: ApiOutcome | null }
+
 const toCase = (item: ApiServiceUserCase): ServiceUserCase => ({
   ...item,
   ufrnLink: UFRN_LINK[item.ufrnLink],
@@ -129,5 +151,23 @@ export async function fetchServiceUserCases(): Promise<ServiceUserCase[]> {
 
 export async function extendService(id: string, input: ExtensionInput): Promise<ServiceUserCase> {
   const { data } = await http.post<ApiServiceUserCase>(`/service-users/${id}/extension`, input)
+  return toCase(data)
+}
+
+export async function fetchStatusHistory(id: string): Promise<StatusChange[]> {
+  const { data } = await http.get<ApiStatusChange[]>(`/service-users/${id}/status-changes`)
+  return data.map((change) => ({
+    ...change,
+    outcome: OUTCOME[change.outcome],
+    secondOutcome: change.secondOutcome && OUTCOME[change.secondOutcome],
+  }))
+}
+
+export async function changeStatus(id: string, input: StatusChangeInput): Promise<ServiceUserCase> {
+  const { data } = await http.post<ApiServiceUserCase>(`/service-users/${id}/status-changes`, {
+    ...input,
+    outcome: API_OUTCOME[input.outcome],
+    secondOutcome: input.secondOutcome && API_OUTCOME[input.secondOutcome],
+  })
   return toCase(data)
 }
