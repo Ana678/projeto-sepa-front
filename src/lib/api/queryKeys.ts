@@ -20,6 +20,15 @@ export const serviceUserKeys = {
   all: ['service-users'] as const,
 }
 
+export const registryPanelKeys = {
+  all: ['registry-panel'] as const,
+  month: (reference: string) => [...registryPanelKeys.all, reference] as const,
+}
+
+export const notificationKeys = {
+  all: ['notifications'] as const,
+}
+
 export const reportKeys = {
   all: ['reports'] as const,
   detail: (tab: string, filters: object) => [...reportKeys.all, tab, filters] as const,
