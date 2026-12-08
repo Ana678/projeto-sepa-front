@@ -1,4 +1,3 @@
-
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchNotifications, markNotificationAsRead } from '@/lib/api/reminders'
 

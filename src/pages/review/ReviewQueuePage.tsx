@@ -1,19 +1,19 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
+import { Icon } from '@/components/ui/icons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import type { LinkType } from '@/lib/api/monthlyForms'
 import type { NotSubmitted } from '@/lib/api/review'
+import { useSendReminders } from '@/lib/hooks/useReminders'
 import { useReviewQueue } from '@/lib/hooks/useReview'
 import { LINK_TYPE_LABELS } from '@/lib/monthlyFormLabels'
 import { formatDateBR, formatDateTimeBR, formatReference, localToday } from '@/lib/utils'
 import { FormStatusBadge } from '../monthly-forms/components/FormStatusBadge'
-import { useState } from 'react'
-import { Button } from '@/components/ui/Button'
-import { Icon } from '@/components/ui/icons'
-import { useSendReminders } from '@/lib/hooks/useReminders'
 
 const describeLink = (linkType: LinkType, project: string | null) => [LINK_TYPE_LABELS[linkType], project].filter(Boolean).join(' · ')
 
@@ -36,11 +36,7 @@ export function ReviewQueuePage() {
       },
       {
         onSuccess: (result) => {
-          setReminderMessage(
-            result.enviados
-              ? `Lembrete enviado para ${name}.`
-              : `Não foi necessário enviar um lembrete para ${name}.`,
-          )
+          setReminderMessage(result.enviados ? `Lembrete enviado para ${name}.` : `Não foi necessário enviar um lembrete para ${name}.`)
         },
       },
     )

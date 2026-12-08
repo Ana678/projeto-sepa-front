@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { fetchRegistryPanel } from '@/lib/api/registryPanel'
 import { registryPanelKeys } from '@/lib/api/queryKeys'
+import { fetchRegistryPanel } from '@/lib/api/registryPanel'
 
 export const registryPanelQuery = (reference: string) =>
   queryOptions({

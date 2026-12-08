@@ -58,7 +58,7 @@ export async function fetchRegistryPanel(reference: string): Promise<RegistryPan
   return {
     reference: data.mes,
     summary: data.resumo,
-    forms: data.fichas.map((form: any) => ({
+    forms: data.fichas.map((form) => ({
       linkId: form.vinculoId,
       practitionerId: form.atuanteId,
       practitionerName: form.atuanteNome,
