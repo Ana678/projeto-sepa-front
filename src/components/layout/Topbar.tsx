@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { useMarkNotificationAsRead, useNotifications } from '../../lib/hooks/useNotifications'
 import { useTheme } from '../../lib/hooks/useTheme'
 import { formatDateTimeBR } from '../../lib/utils'
-import { useNotifications, useMarkNotificationAsRead } from '../../lib/hooks/useNotifications'
 import { Icon, IconDarkMode, IconLightMode } from '../ui/icons'
 
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
@@ -28,9 +28,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
           <Icon name="menu" size={24} />
         </button>
 
-        <p className="hidden truncate text-sm text-slate-500 md:block dark:text-slate-400">
-          Fichas de Atendimento e Relatórios
-        </p>
+        <p className="hidden truncate text-sm text-slate-500 md:block dark:text-slate-400">Fichas de Atendimento e Relatórios</p>
       </div>
 
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -54,28 +52,20 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
           {openNotifications && (
             <div className="absolute top-11 right-0 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
               <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-                  Notificações
-                </h2>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {unread} não lidas
-                </span>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50">Notificações</h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{unread} não lidas</span>
               </header>
 
               <div className="max-h-96 overflow-y-auto">
                 {notifications.length === 0 && (
-                  <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                    Você não possui notificações.
-                  </p>
+                  <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">Você não possui notificações.</p>
                 )}
 
                 {notifications.map((notification) => (
                   <article
                     key={notification.id}
                     className={`border-b border-slate-100 px-4 py-3 last:border-0 dark:border-slate-800 ${
-                      !notification.lidaEm
-                        ? 'bg-sepa-50/70 dark:bg-sepa-900/20'
-                        : ''
+                      !notification.lidaEm ? 'bg-sepa-50/70 dark:bg-sepa-900/20' : ''
                     }`}
                   >
                     <div className="flex items-start gap-2">
@@ -84,17 +74,11 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
                       </span>
 
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
-                          {notification.titulo}
-                        </p>
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-50">{notification.titulo}</p>
 
-                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                          {notification.mensagem}
-                        </p>
+                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{notification.mensagem}</p>
 
-                        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-                          {formatDateTimeBR(notification.criadaEm)}
-                        </p>
+                        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">{formatDateTimeBR(notification.criadaEm)}</p>
 
                         {!notification.lidaEm && (
                           <button

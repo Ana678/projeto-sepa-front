@@ -1,7 +1,6 @@
-
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { sendReminders, type SendRemindersInput } from '@/lib/api/reminders'
 import { registryPanelKeys, reviewKeys } from '@/lib/api/queryKeys'
+import { type SendRemindersInput, sendReminders } from '@/lib/api/reminders'
 
 export function useSendReminders() {
   const queryClient = useQueryClient()

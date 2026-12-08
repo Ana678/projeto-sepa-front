@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
+import { Icon } from '@/components/ui/icons'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SelectMenu } from '@/components/ui/SelectMenu'
 import { StatTile } from '@/components/ui/StatTile'
-import type { RegistryPanelRow, PanelStatus } from '@/lib/api/registryPanel'
-import { LINK_TYPE_LABELS, linkLabel } from '@/lib/monthlyFormLabels'
-import { useRegistryPanel } from '@/lib/hooks/useRegistryPanel'
-import { formatDateTimeBR, formatReference, normalizeText } from '@/lib/utils'
 import type { LinkType } from '@/lib/api/monthlyForms'
-import { Button } from '@/components/ui/Button'
-import { Icon } from '@/components/ui/icons'
+import type { PanelStatus, RegistryPanelRow } from '@/lib/api/registryPanel'
+import { useRegistryPanel } from '@/lib/hooks/useRegistryPanel'
 import { useSendReminders } from '@/lib/hooks/useReminders'
+import { LINK_TYPE_LABELS, linkLabel } from '@/lib/monthlyFormLabels'
+import { formatDateTimeBR, formatReference, normalizeText } from '@/lib/utils'
 
 type Filter = 'all' | 'pending' | LinkType
 
@@ -46,11 +46,7 @@ function PanelStatusBadge({ row }: { row: RegistryPanelRow }) {
     <div>
       <Badge tone={status.tone}>{status.label}</Badge>
 
-      {row.status === 'notStarted' && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Nenhum atendimento lançado
-        </p>
-      )}
+      {row.status === 'notStarted' && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Nenhum atendimento lançado</p>}
 
       {row.status === 'draft' && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -58,11 +54,7 @@ function PanelStatusBadge({ row }: { row: RegistryPanelRow }) {
         </p>
       )}
 
-      {row.submittedAt && (
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Enviada em {formatDateTimeBR(row.submittedAt)}
-        </p>
-      )}
+      {row.submittedAt && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Enviada em {formatDateTimeBR(row.submittedAt)}</p>}
     </div>
   )
 }
@@ -95,28 +87,23 @@ export function RegistryDashboardPage() {
       if (!matchesFilter(row, filter)) return false
       if (!term) return true
 
-      const searchable = normalizeText([
-        row.practitionerName,
-        row.project ?? '',
-        row.supervisorName ?? '',
-        linkLabel({ type: row.linkType, project: row.project }),
-      ].join(' '))
+      const searchable = normalizeText(
+        [row.practitionerName, row.project ?? '', row.supervisorName ?? '', linkLabel({ type: row.linkType, project: row.project })].join(
+          ' ',
+        ),
+      )
 
       return searchable.includes(term)
     })
   }, [data, filter, search])
 
-  const pending = data
-    ? data.summary.naoIniciadas + data.summary.rascunhos
-    : 0
+  const pending = data ? data.summary.naoIniciadas + data.summary.rascunhos : 0
 
   const expected = data?.summary.total ?? 0
   const submitted = data?.summary.enviadas ?? 0
   const validated = data?.summary.validadas ?? 0
 
-  const pendingRows = data?.forms.filter(
-    (row) => row.status === 'notStarted' || row.status === 'draft',
-  ) ?? []
+  const pendingRows = data?.forms.filter((row) => row.status === 'notStarted' || row.status === 'draft') ?? []
 
   function cobrarPendentes() {
     sendReminders.mutate(
@@ -137,27 +124,16 @@ export function RegistryDashboardPage() {
       <PageHeader
         title="Painel do mês"
         subtitle={
-          data
-            ? `Acompanhamento das fichas de ${formatReference(data.reference)}`
-            : 'Acompanhamento das fichas mensais dos atuantes.'
+          data ? `Acompanhamento das fichas de ${formatReference(data.reference)}` : 'Acompanhamento das fichas mensais dos atuantes.'
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={cobrarPendentes}
-              disabled={!pendingRows.length || sendReminders.isPending}
-            >
+            <Button onClick={cobrarPendentes} disabled={!pendingRows.length || sendReminders.isPending}>
               <Icon name="notifications_active" size={18} />
-              {sendReminders.isPending
-                ? 'Enviando...'
-                : `Cobrar pendentes (${pendingRows.length})`}
+              {sendReminders.isPending ? 'Enviando...' : `Cobrar pendentes (${pendingRows.length})`}
             </Button>
 
-            <Button
-              variant="secondary"
-              onClick={() => refetch()}
-              disabled={isFetching}
-            >
+            <Button variant="secondary" onClick={() => refetch()} disabled={isFetching}>
               <Icon name="refresh" size={18} />
               Atualizar
             </Button>
@@ -183,10 +159,7 @@ export function RegistryDashboardPage() {
 
       <div className="mb-6 flex flex-wrap items-end gap-3">
         <div>
-          <label
-            htmlFor="panel-reference"
-            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200"
-          >
+          <label htmlFor="panel-reference" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             Mês de referência
           </label>
 
@@ -211,9 +184,7 @@ export function RegistryDashboardPage() {
       {isError && (
         <div className="mb-6">
           <Alert tone="error" title="Não foi possível carregar o painel">
-            {error instanceof Error
-              ? error.message
-              : 'Ocorreu um erro ao consultar as fichas.'}
+            {error instanceof Error ? error.message : 'Ocorreu um erro ao consultar as fichas.'}
           </Alert>
         </div>
       )}
@@ -221,10 +192,7 @@ export function RegistryDashboardPage() {
       {data && (
         <>
           <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatTile
-              label="Fichas esperadas"
-              value={expected}
-            />
+            <StatTile label="Fichas esperadas" value={expected} />
 
             <StatTile
               label="Enviadas"
@@ -232,16 +200,9 @@ export function RegistryDashboardPage() {
               detail={`${data.summary.naoIniciadas} não iniciadas · ${data.summary.rascunhos} em rascunho`}
             />
 
-            <StatTile
-              label="Validadas pelo supervisor"
-              value={validated}
-            />
+            <StatTile label="Validadas pelo supervisor" value={validated} />
 
-            <StatTile
-              label="Pendentes"
-              value={pending}
-              detail="Não iniciadas ou em rascunho"
-            />
+            <StatTile label="Pendentes" value={pending} detail="Não iniciadas ou em rascunho" />
           </div>
 
           {expected === 0 && (
@@ -295,18 +256,14 @@ export function RegistryDashboardPage() {
                   title: 'Atuante',
                   render: (row) => (
                     <div>
-                      <p className="font-medium text-slate-900 dark:text-slate-50">
-                        {row.practitionerName}
-                      </p>
+                      <p className="font-medium text-slate-900 dark:text-slate-50">{row.practitionerName}</p>
 
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         {linkLabel({ type: row.linkType, project: row.project })}
                       </p>
 
                       {row.supervisorName && (
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                          Supervisão: {row.supervisorName}
-                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Supervisão: {row.supervisorName}</p>
                       )}
                     </div>
                   ),
