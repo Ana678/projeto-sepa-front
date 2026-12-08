@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ComingSoonPage } from '@/pages/coming-soon/ComingSoonPage'
+import { serviceUserCasesQuery } from '@/lib/hooks/useServiceUserCases'
+import { ServiceUsersPage } from '@/pages/service-users/ServiceUsersPage'
 
 export const Route = createFileRoute('/_app/registry/service-users')({
-  component: () => (
-    <ComingSoonPage title="Usuários e casos" description="Usuários atendidos, desfechos e o limite de um ano de atendimento." />
-  ),
+  loader: ({ context }) => context.queryClient.ensureQueryData(serviceUserCasesQuery()),
+  component: ServiceUsersPage,
 })
