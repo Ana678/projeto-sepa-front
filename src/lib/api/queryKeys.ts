@@ -19,3 +19,8 @@ export const reviewKeys = {
 export const serviceUserKeys = {
   all: ['service-users'] as const,
 }
+
+export const registryPanelKeys = {
+  all: ['registry-panel'] as const,
+  month: (reference: string) => [...registryPanelKeys.all, reference] as const,
+}
