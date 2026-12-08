@@ -69,6 +69,7 @@ const ROW_STATUS_TO_API = invert(ROW_STATUS)
 export const toModality = (value: string) => MODALITY[value as ApiModality]
 export const toFormStatus = (value: ApiFormStatus) => FORM_STATUS[value]
 export const toLinkType = (value: ApiLinkType) => LINK_TYPE[value]
+export const toApiModality = (value: Modality) => MODALITY_TO_API[value]
 
 export interface FormRow {
   /** Id da linha salva, ou id temporário gerado no navegador para linha nova. */
