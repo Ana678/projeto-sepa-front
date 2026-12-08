@@ -35,3 +35,9 @@ export const reportKeys = {
   all: ['reports'] as const,
   detail: (tab: string, filters: object) => [...reportKeys.all, tab, filters] as const,
 }
+
+export const activityKeys = {
+  all: ['activities'] as const,
+  list: (period: object) => [...activityKeys.all, 'list', period] as const,
+  options: () => [...activityKeys.all, 'options'] as const,
+}

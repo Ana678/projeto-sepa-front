@@ -1,12 +1,11 @@
+import { type ActivityCategory, type ApiActivityCategory, toActivityCategory } from './activities'
 import { http } from './http'
 import { type ApiLinkType, type LinkType, type Modality, toApiModality, toLinkType, toModality } from './monthlyForms'
 
 export type ReportTab = 'management' | 'interactions' | 'supervisions'
 export type UfrnLink = 'external' | 'student' | 'staff' | 'contractor' | 'unidentified'
-export type ActivityCategory = 'group' | 'workshop' | 'lecture' | 'event' | 'other'
 
 type ApiUfrnLink = 'EXTERNO' | 'ALUNO' | 'SERVIDOR' | 'TERCEIRIZADO' | 'NAO_IDENTIFICADO'
-type ApiActivityCategory = 'GRUPO' | 'OFICINA' | 'PALESTRA' | 'EVENTO' | 'OUTRA'
 
 const UFRN_LINK: Record<ApiUfrnLink, UfrnLink> = {
   EXTERNO: 'external',
@@ -14,14 +13,6 @@ const UFRN_LINK: Record<ApiUfrnLink, UfrnLink> = {
   SERVIDOR: 'staff',
   TERCEIRIZADO: 'contractor',
   NAO_IDENTIFICADO: 'unidentified',
-}
-
-const ACTIVITY_CATEGORY: Record<ApiActivityCategory, ActivityCategory> = {
-  GRUPO: 'group',
-  OFICINA: 'workshop',
-  PALESTRA: 'lecture',
-  EVENTO: 'event',
-  OUTRA: 'other',
 }
 
 export interface ReportFilters {
@@ -91,7 +82,7 @@ const toAttendance = (attendance: ApiAttendance): Attendance => ({
 })
 
 const toActivities = (activities: ApiActivitySummary[]): ActivitySummary[] =>
-  activities.map((activity) => ({ ...activity, category: ACTIVITY_CATEGORY[activity.category] }))
+  activities.map((activity) => ({ ...activity, category: toActivityCategory(activity.category) }))
 
 const toParams = ({ start, end, modality }: ReportFilters) => ({ start, end, modality: modality && toApiModality(modality) })
 
