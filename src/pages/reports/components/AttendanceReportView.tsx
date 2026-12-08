@@ -3,10 +3,11 @@ import { BarChart } from '@/components/charts/BarChart'
 import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
 import { StatTile } from '@/components/ui/StatTile'
+import { ACTIVITY_CATEGORY_LABELS } from '@/lib/activityLabels'
 import type { LinkType, Modality } from '@/lib/api/monthlyForms'
 import type { AttendanceReport, ReportTab } from '@/lib/api/reports'
 import { LINK_TYPE_LABELS, MODALITY_LABELS } from '@/lib/monthlyFormLabels'
-import { ACTIVITY_CATEGORY_LABELS, UFRN_LINK_LABELS, UFRN_LINKS } from '@/lib/reportLabels'
+import { UFRN_LINK_LABELS, UFRN_LINKS } from '@/lib/reportLabels'
 
 interface Props {
   tab: Exclude<ReportTab, 'supervisions'>
