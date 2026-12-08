@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
 import { Input } from '@/components/ui/Field'
@@ -7,17 +8,20 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { SelectMenu } from '@/components/ui/SelectMenu'
 import { StatTile } from '@/components/ui/StatTile'
 import type { LimitStatus, ServiceUserCase } from '@/lib/api/serviceUsers'
-import { useServiceUserCases } from '@/lib/hooks/useServiceUserCases'
+import { useExtendService, useServiceUserCases } from '@/lib/hooks/useServiceUserCases'
+import { useToast } from '@/lib/hooks/useToast'
 import { MODALITY_LABELS } from '@/lib/monthlyFormLabels'
-import { formatServiceTime, LIMIT_BADGES, OUTCOME_LABELS, UFRN_LINK_LABELS } from '@/lib/serviceUserLabels'
+import { canExtend, formatServiceTime, LIMIT_BADGES, OUTCOME_LABELS, UFRN_LINK_LABELS } from '@/lib/serviceUserLabels'
 import { formatDateBR, normalizeText } from '@/lib/utils'
+import { ExtensionModal } from './components/ExtensionModal'
 
-type Filter = 'all' | 'attention' | 'closed'
+type Filter = 'all' | 'attention' | 'extended' | 'closed'
 
 const NEEDS_ATTENTION: LimitStatus[] = ['nearOneYear', 'overOneYear', 'overTwoYears']
 
 const matchesFilter = (item: ServiceUserCase, filter: Filter) => {
   if (filter === 'attention') return NEEDS_ATTENTION.includes(item.limit)
+  if (filter === 'extended') return item.limit === 'extended'
   if (filter === 'closed') return item.limit === 'closed'
   return true
 }
@@ -30,14 +34,22 @@ function LimitCell({ item }: { item: ServiceUserCase }) {
       {item.limitDate && item.limit !== 'closed' && (
         <span className="text-xs text-slate-500 dark:text-slate-400">até {formatDateBR(item.limitDate)}</span>
       )}
+      {item.extension && (
+        <span className="text-xs text-slate-500 dark:text-slate-400" title={item.extension.reason}>
+          Autorizada por {item.extension.authorizedBy} em {formatDateBR(item.extension.authorizedOn)}
+        </span>
+      )}
     </div>
   )
 }
 
 export function ServiceUsersPage() {
   const cases = useServiceUserCases()
+  const extend = useExtendService()
+  const showToast = useToast()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  const [extending, setExtending] = useState<ServiceUserCase | null>(null)
 
   const count = (limit: LimitStatus) => cases.filter((item) => item.limit === limit).length
   const query = normalizeText(search.trim())
@@ -47,12 +59,13 @@ export function ServiceUsersPage() {
     <>
       <PageHeader
         title="Usuários e casos"
-        subtitle="Tempo desde o primeiro atendimento, pelas fichas validadas, e alertas do limite de 1 ano."
+        subtitle="Tempo desde o primeiro atendimento, pelas fichas validadas. O limite é de 1 ano, prorrogável uma vez por mais 1."
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile label="Perto de 1 ano" value={count('nearOneYear')} detail="Faltam menos de 2 meses" />
-        <StatTile label="Passaram de 1 ano" value={count('overOneYear')} detail="Em atendimento há mais de 1 ano" />
+        <StatTile label="Passaram de 1 ano" value={count('overOneYear')} detail="Sem prorrogação registrada" />
+        <StatTile label="Em prorrogação" value={count('extended')} detail="Até 2 anos de atendimento" />
         <StatTile label="Passaram de 2 anos" value={count('overTwoYears')} detail="Limite máximo atingido" />
       </div>
 
@@ -74,6 +87,7 @@ export function ServiceUsersPage() {
             options={[
               { value: 'all', label: 'Todos os casos' },
               { value: 'attention', label: 'Precisam de atenção', tone: 'warning' },
+              { value: 'extended', label: 'Em prorrogação', tone: 'info' },
               { value: 'closed', label: 'Encerrados' },
             ]}
           />
@@ -121,9 +135,40 @@ export function ServiceUsersPage() {
                   .map((outcome) => OUTCOME_LABELS[outcome])
                   .join(' · ') || '—',
             },
+            {
+              key: 'actions',
+              title: <span className="sr-only">Ações</span>,
+              align: 'right',
+              render: (item) =>
+                canExtend(item.limit) ? (
+                  <Button size="sm" variant="secondary" onClick={() => setExtending(item)}>
+                    Prorrogar
+                  </Button>
+                ) : null,
+            },
           ]}
         />
       </Card>
+
+      <ExtensionModal
+        key={extending?.id}
+        serviceUser={extending}
+        isSubmitting={extend.isPending}
+        onClose={() => setExtending(null)}
+        onConfirm={(input) => {
+          if (!extending) return
+          extend.mutate(
+            { id: extending.id, input },
+            {
+              onSuccess: (updated) => {
+                setExtending(null)
+                showToast(`Atendimento de ${updated.name} prorrogado até ${updated.limitDate && formatDateBR(updated.limitDate)}.`)
+              },
+              onError: (error) => showToast(error instanceof Error ? error.message : 'Não foi possível registrar. Tente de novo.'),
+            },
+          )
+        }}
+      />
     </>
   )
 }

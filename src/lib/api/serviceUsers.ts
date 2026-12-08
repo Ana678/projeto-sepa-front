@@ -12,7 +12,7 @@ export async function fetchServiceUsers(): Promise<ServiceUserOption[]> {
   return data.map((user) => ({ ...user, modalities: user.modalities.map(toModality) }))
 }
 
-export type LimitStatus = 'noSessions' | 'withinLimit' | 'nearOneYear' | 'overOneYear' | 'overTwoYears' | 'closed'
+export type LimitStatus = 'noSessions' | 'withinLimit' | 'nearOneYear' | 'overOneYear' | 'extended' | 'overTwoYears' | 'closed'
 export type UfrnLink = 'external' | 'student' | 'staff' | 'contractor' | 'unidentified'
 export type Outcome =
   | 'inService'
@@ -25,7 +25,14 @@ export type Outcome =
   | 'suspended'
   | 'continuesNextYear'
 
-type ApiLimitStatus = 'SEM_ATENDIMENTO' | 'NO_PRAZO' | 'PERTO_DE_1_ANO' | 'PASSOU_DE_1_ANO' | 'PASSOU_DE_2_ANOS' | 'ENCERRADO'
+type ApiLimitStatus =
+  | 'SEM_ATENDIMENTO'
+  | 'NO_PRAZO'
+  | 'PERTO_DE_1_ANO'
+  | 'PASSOU_DE_1_ANO'
+  | 'EM_PRORROGACAO'
+  | 'PASSOU_DE_2_ANOS'
+  | 'ENCERRADO'
 type ApiUfrnLink = 'EXTERNO' | 'ALUNO' | 'SERVIDOR' | 'TERCEIRIZADO' | 'NAO_IDENTIFICADO'
 type ApiOutcome =
   | 'EM_ATENDIMENTO'
@@ -43,6 +50,7 @@ const LIMIT_STATUS: Record<ApiLimitStatus, LimitStatus> = {
   NO_PRAZO: 'withinLimit',
   PERTO_DE_1_ANO: 'nearOneYear',
   PASSOU_DE_1_ANO: 'overOneYear',
+  EM_PRORROGACAO: 'extended',
   PASSOU_DE_2_ANOS: 'overTwoYears',
   ENCERRADO: 'closed',
 }
@@ -67,6 +75,14 @@ const OUTCOME: Record<ApiOutcome, Outcome> = {
   SEGUE_NO_PROXIMO_ANO: 'continuesNextYear',
 }
 
+export interface CaseExtension {
+  authorizedBy: string
+  authorizedOn: string
+  reason: string
+  registeredBy: string
+  registeredAt: string
+}
+
 export interface ServiceUserCase {
   id: string
   name: string
@@ -76,10 +92,17 @@ export interface ServiceUserCase {
   firstSession: string | null
   monthsInService: number | null
   limit: LimitStatus
-  /** Quando vence o prazo: 1 ano após a primeira sessão. */
+  /** Quando vence o prazo atual: 1 ano após a primeira sessão, ou 2 com prorrogação. */
   limitDate: string | null
   outcome: Outcome | null
   secondOutcome: Outcome | null
+  extension: CaseExtension | null
+}
+
+export interface ExtensionInput {
+  authorizedBy: string
+  authorizedOn: string
+  reason: string
 }
 
 interface ApiServiceUserCase extends Omit<ServiceUserCase, 'ufrnLink' | 'modalities' | 'limit' | 'outcome' | 'secondOutcome'> {
@@ -102,4 +125,9 @@ const toCase = (item: ApiServiceUserCase): ServiceUserCase => ({
 export async function fetchServiceUserCases(): Promise<ServiceUserCase[]> {
   const { data } = await http.get<ApiServiceUserCase[]>('/service-users/cases')
   return data.map(toCase)
+}
+
+export async function extendService(id: string, input: ExtensionInput): Promise<ServiceUserCase> {
+  const { data } = await http.post<ApiServiceUserCase>(`/service-users/${id}/extension`, input)
+  return toCase(data)
 }
