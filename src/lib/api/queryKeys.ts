@@ -19,6 +19,7 @@ export const reviewKeys = {
 export const serviceUserKeys = {
   all: ['service-users'] as const,
   cases: () => [...serviceUserKeys.all, 'cases'] as const,
+  history: (id: string) => [...serviceUserKeys.all, 'history', id] as const,
 }
 
 export const registryPanelKeys = {
