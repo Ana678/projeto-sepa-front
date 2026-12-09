@@ -41,3 +41,8 @@ export const activityKeys = {
   list: (period: object) => [...activityKeys.all, 'list', period] as const,
   options: () => [...activityKeys.all, 'options'] as const,
 }
+
+export const clearanceKeys = {
+  all: ['clearance'] as const,
+  list: () => [...clearanceKeys.all, 'list'] as const,
+}
