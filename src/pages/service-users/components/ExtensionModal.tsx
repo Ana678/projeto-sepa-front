@@ -26,6 +26,7 @@ export function ExtensionModal({ serviceUser, isSubmitting, onClose, onConfirm }
 
   return (
     <Modal
+      cancel={{ disabled: isSubmitting }}
       open={serviceUser !== null}
       onClose={onClose}
       title="Prorrogar atendimento"
@@ -35,17 +36,12 @@ export function ExtensionModal({ serviceUser, isSubmitting, onClose, onConfirm }
         `O atendimento de ${serviceUser.name} passa a ir até ${formatDateBR(addYears(limitDate, 1))}, em vez de ${formatDateBR(limitDate)}. A prorrogação só pode ser feita uma vez.`
       }
       actions={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
-          </Button>
-          <Button
-            disabled={!canConfirm}
-            onClick={() => onConfirm({ authorizedBy: authorizedBy.trim(), authorizedOn, reason: reason.trim() })}
-          >
-            {isSubmitting ? 'Registrando…' : 'Registrar prorrogação'}
-          </Button>
-        </>
+        <Button
+          disabled={!canConfirm}
+          onClick={() => onConfirm({ authorizedBy: authorizedBy.trim(), authorizedOn, reason: reason.trim() })}
+        >
+          {isSubmitting ? 'Registrando…' : 'Registrar prorrogação'}
+        </Button>
       }
     >
       <div className="flex flex-col gap-5">

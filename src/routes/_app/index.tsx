@@ -1,6 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { HomePage } from '@/pages/home/HomePage'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { HOME_PATH } from '@/pages/session/access'
 
 export const Route = createFileRoute('/_app/')({
-  component: HomePage,
+  beforeLoad: ({ context }) => {
+    throw redirect({ to: HOME_PATH[context.person.profile], replace: true })
+  },
 })
