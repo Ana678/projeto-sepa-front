@@ -1,4 +1,4 @@
-import type { MonthlyFormInput } from '@/lib/api/monthlyForms'
+import type { FormSession, MonthlyFormInput } from '@/lib/api/monthlyForms'
 import { formatDayMonth, monthBounds } from '@/lib/utils'
 
 /** Mesmos formato e códigos do MonthlyFormValidator do back. Quem decide é o back; esta cópia só mostra os erros durante a digitação. */
@@ -11,7 +11,7 @@ export interface FormError {
 
 export const GENERAL = 'general'
 
-/** A regra do prontuário fica de fora por enquanto, como no back: volta com a API de prontuário (S2 013). */
+/** Regras da ficha que valem enquanto ela é preenchida. O prontuário fica em sessionRecordErrors: só impede o envio. */
 export function validateMonthlyForm(form: MonthlyFormInput, reference: string): FormError[] {
   const errors: FormError[] = []
   const { first, last } = monthBounds(reference)
@@ -50,6 +50,58 @@ export function validateMonthlyForm(form: MonthlyFormInput, reference: string): 
     const key = `${row.modality}|${row.serviceUserId}`
     if (row.serviceUserId && seenUserModality.has(key)) add('DUPLICATE_SERVICE_USER', 'Usuário repetido nesta modalidade.')
     seenUserModality.add(key)
+  }
+
+  return errors
+}
+
+/**
+ * A ficha só é enviada com o prontuário de cada sessão já enviado ao supervisor (SESSION_RECORD_* no back).
+ * `sessionsOf` dá as sessões salvas da linha: data marcada e não salva ainda não tem prontuário.
+ * Fica fora de validateMonthlyForm porque não impede salvar o rascunho, só enviar.
+ * `isShortDraft`: o rascunho (pelo id) tem texto curto demais para ir junto com a ficha.
+ */
+export function sessionRecordErrors(
+  form: MonthlyFormInput,
+  reference: string,
+  sessionsOf: (rowId: string) => FormSession[],
+  isShortDraft: (recordId: string) => boolean = () => false,
+): FormError[] {
+  if (form.noSessions) return []
+  const errors: FormError[] = []
+  const { first, last } = monthBounds(reference)
+
+  for (const row of form.rows) {
+    if (!row.serviceUserId) continue
+    const dates = [...new Set(row.dates.filter((date) => date >= first && date <= last))]
+    const statusOf = (date: string) => sessionsOf(row.id).find((session) => session.date === date)?.recordStatus ?? null
+    const missing = dates.filter((date) => !statusOf(date))
+    const drafts = dates.filter((date) => statusOf(date) === 'draft')
+    const shortDrafts = dates.filter((date) => {
+      const session = sessionsOf(row.id).find((candidate) => candidate.date === date)
+      return session?.recordStatus === 'draft' && session.recordId !== null && isShortDraft(session.recordId)
+    })
+    if (shortDrafts.length) {
+      errors.push({
+        target: row.id,
+        code: 'SESSION_RECORD_SHORT',
+        message: `Prontuário curto demais para enviar: ${shortDrafts.map(formatDayMonth).join(', ')}. Clique na data e complete as anotações.`,
+      })
+    }
+    if (missing.length) {
+      errors.push({
+        target: row.id,
+        code: 'SESSION_RECORD_MISSING',
+        message: `Sem prontuário: ${missing.map(formatDayMonth).join(', ')}. Clique na data para registrar.`,
+      })
+    }
+    if (drafts.length) {
+      errors.push({
+        target: row.id,
+        code: 'SESSION_RECORD_DRAFT',
+        message: `Prontuário em rascunho: ${drafts.map(formatDayMonth).join(', ')}. Clique na data e envie o prontuário.`,
+      })
+    }
   }
 
   return errors

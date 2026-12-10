@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ComingSoonPage } from '@/pages/coming-soon/ComingSoonPage'
+import { supervisedSessionRecordsQuery } from '@/lib/hooks/useSessionRecords'
+import { SupervisedSessionRecordsPage } from '@/pages/session-records/SupervisedSessionRecordsPage'
 
 export const Route = createFileRoute('/_app/review/session-records')({
-  component: () => <ComingSoonPage title="Prontuários" description="Prontuários enviados pelos seus atuantes para conferir." />,
+  loader: ({ context }) => context.queryClient.ensureQueryData(supervisedSessionRecordsQuery()),
+  component: SupervisedSessionRecordsPage,
 })

@@ -1,4 +1,5 @@
 import { http } from './http'
+import { type ApiSessionRecordStatus, type SessionRecordStatus, toSessionRecordStatus } from './sessionRecords'
 
 /* O back manda os enums Java; o mapeamento para os valores do front fica só neste arquivo. */
 
@@ -71,6 +72,15 @@ export const toFormStatus = (value: ApiFormStatus) => FORM_STATUS[value]
 export const toLinkType = (value: ApiLinkType) => LINK_TYPE[value]
 export const toApiModality = (value: Modality) => MODALITY_TO_API[value]
 
+/** Sessão já salva na ficha, com a situação do prontuário dela (o texto nunca vem aqui). */
+export interface FormSession {
+  id: string
+  date: string
+  /** null: a sessão ainda não tem prontuário (para o supervisor, rascunho também vem null). */
+  recordId: string | null
+  recordStatus: SessionRecordStatus | null
+}
+
 export interface FormRow {
   /** Id da linha salva, ou id temporário gerado no navegador para linha nova. */
   id: string
@@ -80,6 +90,8 @@ export interface FormRow {
   status: RowStatus
   note: string
   dates: string[]
+  /** Sessões como estão no servidor (vazio em linha nova); `dates` é o que está sendo editado. */
+  sessions: FormSession[]
 }
 
 export interface MonthlyForm {
@@ -124,6 +136,15 @@ export interface MyMonthlyForms {
   currentDeadline: string
   links: PractitionerLink[]
   history: FormSummary[]
+  /** Meses passados sem ficha nenhuma (desde o início do vínculo ou da adoção do sistema), do mais antigo ao mais recente. */
+  missing: MissingForm[]
+}
+
+/** Mês passado de um vínculo que ainda não tem ficha: dá para preencher atrasado. */
+export interface MissingForm {
+  linkId: string
+  reference: string
+  deadline: string
 }
 
 export interface MonthlyFormInput {
@@ -140,6 +161,7 @@ interface ApiRow {
   status: ApiRowStatus
   note: string | null
   dates: string[]
+  sessions: (Omit<FormSession, 'recordStatus'> & { recordStatus: ApiSessionRecordStatus | null })[]
 }
 
 export interface ApiForm {
@@ -179,6 +201,7 @@ interface ApiMyForms {
     currentForm: ApiSummary | null
   }[]
   history: ApiSummary[]
+  missing: MissingForm[]
 }
 
 const toSummary = (summary: ApiSummary): FormSummary => ({ ...summary, status: FORM_STATUS[summary.status] })
@@ -192,6 +215,10 @@ export const toForm = (form: ApiForm): MonthlyForm => ({
     modality: MODALITY[row.modality],
     status: ROW_STATUS[row.status],
     note: row.note ?? '',
+    sessions: row.sessions.map((session) => ({
+      ...session,
+      recordStatus: session.recordStatus && toSessionRecordStatus(session.recordStatus),
+    })),
   })),
 })
 

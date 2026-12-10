@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/Field'
 import { Icon, IconDelete, IconError } from '@/components/ui/icons'
 import { SelectMenu } from '@/components/ui/SelectMenu'
-import type { FormRow } from '@/lib/api/monthlyForms'
+import type { FormRow, FormSession } from '@/lib/api/monthlyForms'
 import { useConfirm } from '@/lib/hooks/useConfirm'
 import { ROW_STATUS_OPTIONS } from '@/lib/monthlyFormLabels'
+import { SESSION_STYLES } from '@/lib/sessionRecordLabels'
 import { cn, formatDayMonth, initials, monthBounds } from '@/lib/utils'
 import { SessionCalendar } from './SessionCalendar'
 
@@ -15,20 +16,35 @@ interface Props {
   disabled: boolean
   onChange: (row: FormRow) => void
   onRemove: () => void
+  /** Sessões salvas desta linha, com a situação do prontuário. Sem isso as datas não mostram prontuário. */
+  sessions?: FormSession[]
+  /** Clique numa data: abre o prontuário da sessão. */
+  onOpenSession?: (date: string) => void
+  /** Rascunho (pelo id do prontuário) com texto curto demais para enviar: a data fica vermelha. */
+  isShortDraft?: (recordId: string) => boolean
 }
 
-export function SessionRow({ row, reference, errors, disabled, onChange, onRemove }: Props) {
+/** Prontuário já enviado ao supervisor: a data (e o usuário) não pode mais sair da ficha. */
+const isSent = (session?: FormSession) => !!session?.recordStatus && session.recordStatus !== 'draft'
+
+export function SessionRow({ row, reference, errors, disabled, onChange, onRemove, sessions, onOpenSession, isShortDraft }: Props) {
   const [isEditingNote, setIsEditingNote] = useState(false)
   const confirm = useConfirm()
   const { first, last } = monthBounds(reference)
   const hasErrors = errors.length > 0
+  const sessionOf = (date: string) => sessions?.find((session) => session.date === date)
+  const sentDates = row.dates.filter((date) => isSent(sessionOf(date)))
+  const draftCount = row.dates.filter((date) => sessionOf(date)?.recordStatus === 'draft').length
 
   async function removeDate(date: string) {
+    if (isSent(sessionOf(date))) return
+    const hasDraft = sessionOf(date)?.recordStatus === 'draft'
     const confirmed = await confirm({
       title: 'Excluir data da sessão?',
       message: (
         <>
-          A sessão de <strong>{formatDayMonth(date)}</strong> será retirada do registro de {row.serviceUserName} nesta ficha.
+          A sessão de <strong>{formatDayMonth(date)}</strong> será retirada do registro de {row.serviceUserName} nesta ficha
+          {hasDraft ? ', e o rascunho do prontuário dela será apagado ao salvar' : ''}.
         </>
       ),
       confirmLabel: 'Excluir data',
@@ -43,8 +59,8 @@ export function SessionRow({ row, reference, errors, disabled, onChange, onRemov
       message: (
         <>
           <strong>{row.serviceUserName}</strong> sai desta ficha
-          {count > 0 ? <>, junto com {count === 1 ? 'a sessão registrada' : `as ${count} sessões registradas`}</> : null}. O cadastro do
-          usuário não é apagado.
+          {count > 0 ? <>, junto com {count === 1 ? 'a sessão registrada' : `as ${count} sessões registradas`}</> : null}
+          {draftCount > 0 ? ' e os rascunhos de prontuário' : ''}. O cadastro do usuário não é apagado.
         </>
       ),
       confirmLabel: 'Excluir usuário',
@@ -70,18 +86,37 @@ export function SessionRow({ row, reference, errors, disabled, onChange, onRemov
         <div className="order-4 col-span-full flex flex-wrap items-center gap-1.5 md:order-none md:col-span-1">
           {row.dates.map((date) => {
             const isOutside = date < first || date > last
+            const session = sessionOf(date)
+            const style = SESSION_STYLES[session?.recordStatus ?? 'none']
+            const sent = isSent(session)
+            const short = session?.recordStatus === 'draft' && !!session.recordId && !!isShortDraft?.(session.recordId)
+            // Data ainda não salva também aparece como "sem prontuário": só o clique pede para salvar antes.
+            const label = short ? 'rascunho curto demais para enviar' : session ? style.label : `${style.label} (data ainda não salva)`
             return (
               <span
                 key={date}
                 className={cn(
                   'inline-flex items-center gap-1 rounded-md py-1 pr-1 pl-2 text-xs font-medium tabular-nums',
-                  isOutside
+                  isOutside || short
                     ? 'bg-red-100 text-red-800 ring-1 ring-red-300 ring-inset dark:bg-red-400/10 dark:text-red-300 dark:ring-red-400/30'
                     : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
                 )}
               >
-                {formatDayMonth(date)}
-                {!disabled && (
+                {onOpenSession ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenSession(date)}
+                    title={`${formatDayMonth(date)}: ${label}. Clique para abrir o prontuário.`}
+                    aria-label={`${formatDayMonth(date)}, ${label}. Abrir prontuário`}
+                    className="inline-flex items-center gap-1 rounded hover:underline"
+                  >
+                    {!isOutside && <Icon name={style.icon} size={14} className={short ? 'text-red-600 dark:text-red-400' : style.color} />}
+                    {formatDayMonth(date)}
+                  </button>
+                ) : (
+                  formatDayMonth(date)
+                )}
+                {!disabled && !sent && (
                   <button
                     type="button"
                     aria-label={`Remover ${formatDayMonth(date)}`}
@@ -110,10 +145,14 @@ export function SessionRow({ row, reference, errors, disabled, onChange, onRemov
           disabled={disabled}
           onChange={(status) => onChange({ ...row, status })}
           options={ROW_STATUS_OPTIONS}
+          searchable={false}
         />
 
-        {disabled ? (
-          <span className="order-3 md:order-none" />
+        {disabled || sentDates.length > 0 ? (
+          <span
+            className="order-3 md:order-none"
+            title={sentDates.length > 0 ? 'Tem prontuário enviado ao supervisor: não dá para retirar da ficha.' : undefined}
+          />
         ) : (
           <button
             type="button"

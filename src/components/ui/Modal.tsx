@@ -1,6 +1,7 @@
 import { Description, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
 import type { ReactNode } from 'react'
 import { cn } from '../../lib/utils'
+import { Button } from './Button'
 import { Icon } from './icons'
 
 interface Props {
@@ -10,10 +11,13 @@ interface Props {
   description?: ReactNode
   children: ReactNode
   actions?: ReactNode
-  size?: 'md' | 'lg'
+  /** 'xl': quase tela cheia, para documentos longos; o conteúdo controla a própria rolagem. */
+  size?: 'md' | 'lg' | 'xl'
+  /** Mostra o botão Cancelar (fecha a modal), sempre no canto esquerdo do rodapé. */
+  cancel?: { disabled?: boolean }
 }
 
-export function Modal({ open, onClose, title, description, children, actions, size = 'md' }: Props) {
+export function Modal({ open, onClose, title, description, children, actions, size = 'md', cancel }: Props) {
   return (
     <Dialog open={open} onClose={onClose} className="relative z-50">
       <DialogBackdrop transition className="fixed inset-0 bg-slate-900/40 transition duration-150 data-closed:opacity-0 dark:bg-black/60" />
@@ -22,7 +26,7 @@ export function Modal({ open, onClose, title, description, children, actions, si
           transition
           className={cn(
             'w-full rounded-2xl border border-slate-200 bg-white shadow-xl transition duration-150 data-closed:scale-95 data-closed:opacity-0 dark:border-slate-800 dark:bg-slate-900',
-            size === 'lg' ? 'max-w-2xl' : 'max-w-lg',
+            size === 'xl' ? 'flex h-[92vh] max-w-6xl flex-col' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg',
           )}
         >
           <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-4 py-4 sm:px-6 dark:border-slate-800">
@@ -39,9 +43,14 @@ export function Modal({ open, onClose, title, description, children, actions, si
               <Icon name="close" size={20} />
             </button>
           </header>
-          <div className="px-4 py-5 sm:px-6">{children}</div>
-          {actions && (
+          <div className={size === 'xl' ? 'min-h-0 flex-1' : 'px-4 py-5 sm:px-6'}>{children}</div>
+          {(actions || cancel) && (
             <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-100 px-4 py-4 sm:px-6 dark:border-slate-800">
+              {cancel && (
+                <Button variant="secondary" onClick={onClose} disabled={cancel.disabled} className="mr-auto">
+                  Cancelar
+                </Button>
+              )}
               {actions}
             </footer>
           )}
