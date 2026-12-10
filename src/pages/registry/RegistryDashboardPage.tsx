@@ -69,8 +69,8 @@ function matchesFilter(row: RegistryPanelRow, filter: Filter) {
   return row.linkType === filter
 }
 
-export function RegistryDashboardPage() {
-  const [reference, setReference] = useState(currentMonth)
+export function RegistryDashboardPage({ initialMonth }: { initialMonth?: string }) {
+  const [reference, setReference] = useState(initialMonth ?? currentMonth)
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const sendReminders = useSendReminders()
