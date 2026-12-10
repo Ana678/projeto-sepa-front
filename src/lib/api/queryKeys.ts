@@ -46,3 +46,17 @@ export const clearanceKeys = {
   all: ['clearance'] as const,
   list: () => [...clearanceKeys.all, 'list'] as const,
 }
+
+export const sessionRecordKeys = {
+  all: ['session-records'] as const,
+  mine: () => [...sessionRecordKeys.all, 'mine'] as const,
+  mineDetail: (id: string) => [...sessionRecordKeys.all, 'mine', id] as const,
+  supervised: () => [...sessionRecordKeys.all, 'supervised'] as const,
+  supervisedDetail: (id: string) => [...sessionRecordKeys.all, 'supervised', id] as const,
+}
+
+export const clearanceCertificateKeys = {
+  all: ['clearance-certificate'] as const,
+  students: () => [...clearanceCertificateKeys.all, 'students'] as const,
+  history: (id: string) => [...clearanceCertificateKeys.all, 'history', id] as const,
+}

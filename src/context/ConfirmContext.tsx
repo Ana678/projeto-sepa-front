@@ -1,12 +1,14 @@
 import { Description, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
 import { createContext, type ReactNode, useCallback, useRef, useState } from 'react'
 import { Button } from '../components/ui/Button'
-import { IconDelete } from '../components/ui/icons'
+import { IconDelete, IconSend } from '../components/ui/icons'
 
 export interface ConfirmOptions {
   title: string
   message: ReactNode
   confirmLabel?: string
+  /** 'delete' (padrão): ação destrutiva, botão vermelho. 'send': envio, botão principal. */
+  kind?: 'delete' | 'send'
 }
 
 export type Confirm = (options: ConfirmOptions) => Promise<boolean>
@@ -46,9 +48,15 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl transition duration-150 data-closed:scale-95 data-closed:opacity-0 dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex gap-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
-                <IconDelete size={22} />
-              </span>
+              {options?.kind === 'send' ? (
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sepa-50 text-sepa-700 dark:bg-sepa-950/60 dark:text-sepa-200">
+                  <IconSend size={22} />
+                </span>
+              ) : (
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+                  <IconDelete size={22} />
+                </span>
+              )}
               <div className="min-w-0">
                 <DialogTitle className="text-base font-semibold text-slate-900 dark:text-slate-50">{options?.title}</DialogTitle>
                 <Description as="div" className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -56,11 +64,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 </Description>
               </div>
             </div>
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="mt-6 flex justify-between gap-2">
               <Button ref={cancelRef} variant="secondary" onClick={() => close(false)}>
                 Cancelar
               </Button>
-              <Button variant="delete" onClick={() => close(true)}>
+              <Button variant={options?.kind === 'send' ? 'primary' : 'delete'} onClick={() => close(true)}>
                 {options?.confirmLabel ?? 'Excluir'}
               </Button>
             </div>

@@ -83,6 +83,9 @@ export function monthBounds(reference: string): { first: string; last: string } 
   return { first: `${reference}-01`, last: `${reference}-${String(lastDay).padStart(2, '0')}` }
 }
 
+/** "09/12/2026 14:32". O back manda LocalDateTime sem fuso (hora de Natal); sem hora, fica só a data. */
 export function formatDateTimeBR(isoDateTime: string): string {
-  return formatDateBR(isoDateTime.slice(0, 10))
+  const date = formatDateBR(isoDateTime.slice(0, 10))
+  const time = isoDateTime.slice(11, 16)
+  return /^\d{2}:\d{2}$/.test(time) ? `${date} ${time}` : date
 }

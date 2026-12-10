@@ -3,6 +3,7 @@ import { Alert } from '@/components/ui/Alert'
 import { Card } from '@/components/ui/Card'
 import { DataTable } from '@/components/ui/DataTable'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { type Todo, TodoList, todoActionClass } from '@/components/ui/TodoList'
 import type { FormSummary } from '@/lib/api/monthlyForms'
 import { useMyMonthlyForms } from '@/lib/hooks/useMonthlyForms'
 import { useProfile } from '@/lib/hooks/useProfile'
@@ -14,15 +15,75 @@ import { formActionLabel, isFormOpen, primaryLinkClass } from './currentForm'
 
 export function MyMonthlyFormsPage() {
   const { person } = useProfile()
-  const { currentReference, currentDeadline, links, history } = useMyMonthlyForms()
+  const { currentReference, currentDeadline, links, history, missing } = useMyMonthlyForms()
   const activeLinks = links.filter((link) => link.active)
   const dualLink = activeLinks.length > 1
   // com um vínculo só a tela é a de sempre: o vínculo vai no subtítulo e o botão no cabeçalho
   const singleLink = activeLinks.length === 1 ? activeLinks[0] : null
   const current = singleLink?.currentForm ?? null
   const returned = history.filter((form) => form.status === 'returned')
+  // meses que já passaram e a ficha nem foi enviada: sem ficha nenhuma ou parada no rascunho
+  const late = [
+    ...missing.map((form) => ({ linkId: form.linkId, reference: form.reference, started: false })),
+    ...history
+      .filter((form) => form.status === 'draft' && form.reference < currentReference)
+      .map((form) => ({ linkId: form.linkId, reference: form.reference, started: true })),
+  ].sort((a, b) => a.reference.localeCompare(b.reference))
   // vínculo encerrado ainda dá nome às fichas antigas, então a coluna aparece se já houve mais de um
   const showLinkColumn = links.length > 1
+  const nameOf = (linkId: string) => {
+    const link = links.find((candidate) => candidate.id === linkId)
+    return showLinkColumn && link ? ` (${linkLabel(link)})` : ''
+  }
+
+  // pendências numa lista só, da mais urgente para a menos: atrasadas, devolvidas, a do mês
+  const todos: Todo[] = [
+    ...late.map(
+      (form): Todo => ({
+        key: `late-${form.linkId}-${form.reference}`,
+        icon: 'event_busy',
+        tone: 'error',
+        title: `Ficha de ${formatReference(form.reference)} atrasada${nameOf(form.linkId)}`,
+        detail: `${form.started ? 'Em rascunho' : 'Ainda não iniciada'} · o prazo já passou, mas ainda dá para enviar`,
+        action: (
+          <Link to="/monthly-forms/new" search={{ link: form.linkId, reference: form.reference }} className={todoActionClass}>
+            {form.started ? 'Continuar' : 'Preencher'}
+          </Link>
+        ),
+      }),
+    ),
+    ...returned.map(
+      (form): Todo => ({
+        key: `returned-${form.id}`,
+        icon: 'undo',
+        tone: 'warning',
+        title: `Corrigir a ficha de ${formatReference(form.reference)}${nameOf(form.linkId)}`,
+        detail: form.returnReason ? `O supervisor pediu: “${form.returnReason}”` : 'O supervisor devolveu para correção.',
+        action: (
+          <Link to="/monthly-forms/new" search={{ link: form.linkId, reference: form.reference }} className={todoActionClass}>
+            Corrigir
+          </Link>
+        ),
+      }),
+    ),
+    ...(singleLink && isFormOpen(current) && current?.status !== 'returned'
+      ? [
+          {
+            key: 'current',
+            icon: 'edit_square',
+            tone: 'info',
+            title: `Enviar a ficha de ${formatReference(currentReference)}`,
+            detail: `${current ? `Em rascunho, com ${current.sessionCount === 1 ? '1 sessão' : `${current.sessionCount} sessões`}` : 'Ainda não iniciada'} · envio até ${formatDateBR(currentDeadline)}`,
+            action: (
+              <Link to="/monthly-forms/new" search={{ link: singleLink.id, reference: currentReference }} className={todoActionClass}>
+                {formActionLabel(current)}
+              </Link>
+            ),
+          } satisfies Todo,
+        ]
+      : []),
+  ]
+
   const labelOf = (form: FormSummary) => {
     const link = links.find((candidate) => candidate.id === form.linkId)
     return link ? linkLabel(link) : '—'
@@ -32,7 +93,13 @@ export function MyMonthlyFormsPage() {
     <>
       <PageHeader
         title={`Olá, ${firstName(person.name)}`}
-        subtitle={singleLink ? linkDescription(singleLink) : dualLink ? `${activeLinks.length} vínculos ativos` : undefined}
+        subtitle={
+          singleLink
+            ? linkDescription(singleLink)
+            : dualLink
+              ? `${activeLinks.length} vínculos ativos: uma ficha para cada, e cada uma vai para o supervisor do vínculo.`
+              : undefined
+        }
         actions={
           singleLink && (
             <Link to="/monthly-forms/new" search={{ link: singleLink.id, reference: currentReference }} className={primaryLinkClass}>
@@ -50,38 +117,23 @@ export function MyMonthlyFormsPage() {
         </div>
       )}
 
-      {returned.length > 0 && (
-        <div className="mb-4">
-          <Alert
-            tone="warning"
-            title={returned.length === 1 ? 'Ficha devolvida para correção' : `${returned.length} fichas devolvidas para correção`}
-          >
-            {returned.map((form) => formatReference(form.reference) + (showLinkColumn ? ` (${labelOf(form)})` : '')).join(', ')}: o
-            supervisor pediu correção. Abra a ficha, corrija e envie de novo.
-          </Alert>
-        </div>
-      )}
-
-      {singleLink && (
+      {(singleLink || todos.length > 0) && (
         <div className="mb-6">
-          {isFormOpen(current) ? (
-            <Alert tone="info" title={`Ficha de ${formatReference(currentReference)} ${current ? 'em rascunho' : 'ainda não iniciada'}`}>
-              Prazo de envio: <strong>{formatDateBR(currentDeadline)}</strong>.
-            </Alert>
-          ) : (
-            <Alert tone="success" title={`Ficha de ${formatReference(currentReference)} enviada`}>
-              {current?.submittedAt && `Enviada em ${formatDateTimeBR(current.submittedAt)}. `}Agora é com o supervisor.
-            </Alert>
-          )}
+          <TodoList
+            todos={todos}
+            doneMessage={
+              current?.status === 'validated'
+                ? `Nada pendente: a ficha de ${formatReference(currentReference)} já foi validada.`
+                : current?.submittedAt
+                  ? `Nada pendente: a ficha de ${formatReference(currentReference)} foi enviada em ${formatDateTimeBR(current.submittedAt)} e está com o supervisor.`
+                  : 'Nada pendente.'
+            }
+          />
         </div>
       )}
 
       {dualLink && (
-        <div className="mb-6 space-y-4">
-          <Alert tone="info" title={`Você tem ${activeLinks.length} vínculos: envie uma ficha para cada um`}>
-            Cada ficha vai para o supervisor do vínculo. Uma pendência em qualquer uma delas suspende o uso das salas em todos os seus
-            vínculos.
-          </Alert>
+        <div className="mb-6">
           <LinkChooser links={activeLinks} reference={currentReference} deadline={currentDeadline} />
         </div>
       )}

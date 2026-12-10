@@ -1,18 +1,24 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { IconPending } from '@/components/ui/icons'
 import { ApiError } from '@/lib/api/errors'
-import type { MonthlyForm, MonthlyFormInput, PractitionerLink } from '@/lib/api/monthlyForms'
+import type { FormRow, MonthlyForm, MonthlyFormInput, PractitionerLink } from '@/lib/api/monthlyForms'
+import type { SessionWithoutRecord } from '@/lib/api/sessionRecords'
+import { MIN_TEXT_TO_SUBMIT } from '@/lib/api/sessionRecords'
 import { useSaveMonthlyForm, useServiceUsers, useSubmitMonthlyForm } from '@/lib/hooks/useMonthlyForms'
 import { useProfile } from '@/lib/hooks/useProfile'
+import { mySessionRecordsQuery, useSubmitSessionRecordDrafts } from '@/lib/hooks/useSessionRecords'
 import { useToast } from '@/lib/hooks/useToast'
 import { linkDescription, linkLabel } from '@/lib/monthlyFormLabels'
-import { formatDateBR, formatDateTimeBR, formatReference } from '@/lib/utils'
+import { formatDateBR, formatDateTimeBR, formatReference, localToday } from '@/lib/utils'
+import { PractitionerRecordDialog } from '../session-records/components/RecordDialogs'
+import { SessionRecordModal } from '../session-records/components/SessionRecordModal'
 import { FormStatusBadge } from './components/FormStatusBadge'
 import { SessionsCard } from './components/SessionsCard'
 import { SubmitFooter } from './components/SubmitFooter'
-import { type FormError, validateMonthlyForm } from './validateMonthlyForm'
+import { type FormError, sessionRecordErrors, validateMonthlyForm } from './validateMonthlyForm'
 
 const toInput = (form: MonthlyForm): MonthlyFormInput => ({
   noSessions: form.noSessions,
@@ -41,15 +47,48 @@ export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) 
   const { data: serviceUsers = [] } = useServiceUsers()
   const save = useSaveMonthlyForm(form.linkId, form.reference)
   const submit = useSubmitMonthlyForm(form.linkId, form.reference)
+  const submitDrafts = useSubmitSessionRecordDrafts()
+  // texto dos rascunhos: o que for curto demais barra o envio antes de clicar
+  const { data: myRecords } = useQuery(mySessionRecordsQuery())
+  const shortDraftIds = useMemo(
+    () =>
+      new Set(
+        (myRecords?.records ?? [])
+          .filter((record) => record.status === 'draft' && record.text.trim().length < MIN_TEXT_TO_SUBMIT)
+          .map((record) => record.id),
+      ),
+    [myRecords],
+  )
 
   const [draft, setDraft] = useState<MonthlyFormInput>(() => toInput(form))
   const [serverErrors, setServerErrors] = useState<FormError[]>([])
+  /** Prontuário aberto pela data: o que já existe (pelo id) ou um novo para a sessão. */
+  const [openRecord, setOpenRecord] = useState<{ recordId: string } | { session: SessionWithoutRecord } | null>(null)
 
+  /** Erros que impedem salvar (e, com eles, abrir o prontuário de uma data nova). */
   const localErrors = useMemo(() => validateMonthlyForm(draft, form.reference), [draft, form.reference])
   const errors = useMemo(() => {
-    const seen = new Set(localErrors.map((error) => `${error.target}|${error.code}`))
-    return [...localErrors, ...serverErrors.filter((error) => !seen.has(`${error.target}|${error.code}`))]
-  }, [localErrors, serverErrors])
+    // prontuário que falta só impede o envio: o rascunho continua podendo ser salvo
+    const sessionsOfRow = (rowId: string) => form.rows.find((row) => row.id === rowId)?.sessions ?? []
+    // prontuário em rascunho não barra: ele vai junto quando a ficha é enviada
+    const records = sessionRecordErrors(draft, form.reference, sessionsOfRow, (id) => shortDraftIds.has(id)).filter(
+      (error) => error.code !== 'SESSION_RECORD_DRAFT',
+    )
+    const all = [...localErrors, ...records]
+    const seen = new Set(all.map((error) => `${error.target}|${error.code}`))
+    return [...all, ...serverErrors.filter((error) => !seen.has(`${error.target}|${error.code}`))]
+  }, [localErrors, draft, form.reference, form.rows, serverErrors, shortDraftIds])
+
+  /** Rascunhos de prontuário das datas que estão na ficha: são enviados junto com ela. */
+  const draftRecordIds = useMemo(() => {
+    if (draft.noSessions) return []
+    return draft.rows.flatMap((row) => {
+      const sessions = form.rows.find((saved) => saved.id === row.id)?.sessions ?? []
+      return sessions
+        .filter((session) => session.recordStatus === 'draft' && session.recordId && row.dates.includes(session.date))
+        .map((session) => session.recordId as string)
+    })
+  }, [draft, form.rows])
 
   const hasUnsavedChanges = form.id === null || JSON.stringify(draft) !== JSON.stringify(toInput(form))
   const readOnly = !form.editable
@@ -65,6 +104,53 @@ export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) 
     else showToast(error instanceof Error ? error.message : 'Não foi possível salvar.')
   }
 
+  /** As sessões vêm da ficha do servidor: data marcada e não salva ainda não tem sessão (nem prontuário). */
+  const sessionsOf = (rowId: string) => form.rows.find((row) => row.id === rowId)?.sessions ?? []
+
+  function openSession(row: FormRow, date: string) {
+    const session = sessionsOf(row.id).find((existing) => existing.date === date)
+    if (session?.recordId) {
+      setOpenRecord({ recordId: session.recordId })
+      return
+    }
+    if (date > localToday()) {
+      showToast('A sessão ainda não aconteceu: o prontuário fica para depois dela.')
+      return
+    }
+    if (session) {
+      openNewRecord(row, date, session.id)
+      return
+    }
+    // Data ainda não salva: salva o rascunho da ficha e já abre o prontuário da sessão criada.
+    if (localErrors.length > 0) {
+      showToast('Corrija os erros da ficha para escrever o prontuário desta sessão.')
+      return
+    }
+    save.mutate(draft, {
+      onSuccess: (saved) => {
+        setDraft(toInput(saved))
+        const savedRow = saved.rows.find((existing) => existing.serviceUserId === row.serviceUserId && existing.modality === row.modality)
+        const created = savedRow?.sessions.find((existing) => existing.date === date)
+        if (created && savedRow) openNewRecord(savedRow, date, created.id)
+        else showToast('Rascunho salvo.')
+      },
+      onError: handleError,
+    })
+  }
+
+  function openNewRecord(row: FormRow, date: string, sessionId: string) {
+    setOpenRecord({
+      session: {
+        sessionId,
+        date,
+        serviceUserId: row.serviceUserId,
+        serviceUserName: row.serviceUserName,
+        modality: row.modality,
+        supervisorName: link.supervisorName,
+      },
+    })
+  }
+
   function handleSave() {
     save.mutate(draft, {
       onSuccess: (saved) => {
@@ -75,14 +161,19 @@ export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) 
     })
   }
 
-  function handleSubmit() {
-    submit.mutate(draft, {
-      onSuccess: () => {
-        showToast(`Ficha de ${formatReference(form.reference)} enviada para ${link.supervisorName ?? 'o supervisor'}.`)
-        navigate({ to: '/monthly-forms' })
-      },
-      onError: handleError,
-    })
+  async function handleSubmit() {
+    const drafts = draftRecordIds.length
+    try {
+      // primeiro os rascunhos: se algum não puder ir (texto curto), nada é enviado e a ficha continua aberta
+      if (drafts > 0) await submitDrafts.mutateAsync(draftRecordIds)
+      await submit.mutateAsync(draft)
+    } catch (error) {
+      handleError(error)
+      return
+    }
+    const withRecords = drafts === 0 ? '' : drafts === 1 ? ' com 1 prontuário' : ` com ${drafts} prontuários`
+    showToast(`Ficha de ${formatReference(form.reference)} enviada${withRecords} para ${link.supervisorName ?? 'o supervisor'}.`)
+    navigate({ to: '/monthly-forms' })
   }
 
   return (
@@ -110,10 +201,14 @@ export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) 
           )}
         </div>
         <div className="flex items-center gap-3">
-          {!readOnly && (
+          {!readOnly ? (
             <span className="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
               <IconPending size={18} /> Envio até <strong className="font-semibold">{formatDateBR(form.deadline)}</strong>
             </span>
+          ) : (
+            form.submittedAt && (
+              <span className="text-sm text-slate-600 dark:text-slate-300">Enviada em {formatDateTimeBR(form.submittedAt)}</span>
+            )
           )}
           <FormStatusBadge status={form.status} />
         </div>
@@ -123,16 +218,6 @@ export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) 
         <div className="mb-4">
           <Alert tone="warning" title="Ficha devolvida para correção">
             {form.returnReason ?? 'O supervisor pediu correções.'} Corrija e envie de novo.
-          </Alert>
-        </div>
-      )}
-      {readOnly && (
-        <div className="mb-4">
-          <Alert tone="info" title={form.status === 'validated' ? 'Ficha validada' : 'Ficha enviada'}>
-            {form.submittedAt ? `Enviada em ${formatDateTimeBR(form.submittedAt)}. ` : ''}
-            {form.status === 'validated'
-              ? 'O supervisor validou esta ficha.'
-              : 'Aguardando a conferência do supervisor; não dá mais para alterar.'}
           </Alert>
         </div>
       )}
@@ -148,7 +233,15 @@ export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) 
         onNoSessionsChange={(noSessions) => change({ noSessions })}
         onNoSessionsReasonChange={(noSessionsReason) => change({ noSessionsReason })}
         onRowsChange={(rows) => change({ rows })}
+        records={{ sessionsOf, onOpen: openSession, showDraft: true, isShortDraft: (id) => shortDraftIds.has(id) }}
       />
+
+      {openRecord &&
+        ('recordId' in openRecord ? (
+          <PractitionerRecordDialog recordId={openRecord.recordId} onClose={() => setOpenRecord(null)} />
+        ) : (
+          <SessionRecordModal session={openRecord.session} onClose={() => setOpenRecord(null)} />
+        ))}
 
       {!readOnly && (
         <div className="sticky bottom-0 -mx-4 mt-6 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-12 lg:px-12 xl:-mx-16 xl:px-16 dark:border-slate-800 dark:bg-slate-950/90">
@@ -157,7 +250,8 @@ export function MonthlyFormEditor({ form, link, canSwitchLink = false }: Props) 
             supervisorName={link.supervisorName}
             hasUnsavedChanges={hasUnsavedChanges}
             isSaving={save.isPending}
-            isSubmitting={submit.isPending}
+            isSubmitting={submit.isPending || submitDrafts.isPending}
+            draftRecordCount={draftRecordIds.length}
             onSave={handleSave}
             onSubmit={handleSubmit}
           />

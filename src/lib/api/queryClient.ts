@@ -5,7 +5,8 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      refetchOnWindowFocus: false,
+      // voltar para a aba busca de novo: o que outra pessoa fez (enviar, validar) aparece sem recarregar
+      refetchOnWindowFocus: true,
       // repetir um 4xx não adianta; só falhas de servidor/rede são repetidas
       retry: (failureCount, error) => {
         if (error instanceof ApiError && error.isClientError) return false
