@@ -46,15 +46,8 @@ export function ReviewQueuePage() {
     <>
       <PageHeader
         title="Validar fichas"
-        subtitle={`Ficha de ${formatReference(currentReference)}: envio até ${formatDateBR(currentDeadline)}, validação até ${formatDateBR(currentReviewDeadline)}.`}
+        subtitle={`Ficha de ${formatReference(currentReference)}: envio até ${formatDateBR(currentDeadline)}, validação até ${formatDateBR(currentReviewDeadline)}. Confira cada ficha com o SigSaúde: valide ou devolva dizendo o que falta.`}
       />
-
-      <div className="mb-6">
-        <Alert tone="info" title="Como validar">
-          Confira cada ficha com o SigSaúde. Se estiver certa, valide; se não, devolva para correção dizendo o que falta. Fichas validadas
-          até o dia 15 liberam as salas na janela seguinte.
-        </Alert>
-      </div>
 
       {reminderMessage && (
         <Alert tone="success" title="Cobrança realizada">
