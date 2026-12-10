@@ -123,18 +123,14 @@ export function ReceptionKeysPage() {
       </Card>
 
       <Modal
+        cancel={{ disabled: registerPickup.isPending }}
         open={handingOver !== null}
         onClose={() => setHandingOver(null)}
         title="Registrar entrega da chave"
         actions={
-          <>
-            <Button variant="secondary" onClick={() => setHandingOver(null)} disabled={registerPickup.isPending}>
-              Cancelar
-            </Button>
-            <Button onClick={confirmHandOver} disabled={registerPickup.isPending}>
-              {registerPickup.isPending ? 'Registrando…' : 'Registrar entrega'}
-            </Button>
-          </>
+          <Button onClick={confirmHandOver} disabled={registerPickup.isPending}>
+            {registerPickup.isPending ? 'Registrando…' : 'Registrar entrega'}
+          </Button>
         }
       >
         <p className="text-sm text-slate-600 dark:text-slate-300">

@@ -31,12 +31,9 @@ interface MenuGroup {
   items: MenuItem[]
 }
 
-const HOME_GROUP: MenuGroup = { title: 'Geral', items: [{ to: '/', label: 'Início', icon: IconDashboard }] }
-
 /** Itens do menu por perfil. Toda tela nova entra aqui e em pages/session/access.ts. */
 const MENU: Record<Profile, MenuGroup[]> = {
   practitioner: [
-    HOME_GROUP,
     {
       title: 'Fichas',
       items: [
@@ -47,7 +44,6 @@ const MENU: Record<Profile, MenuGroup[]> = {
     },
   ],
   supervisor: [
-    HOME_GROUP,
     {
       title: 'Supervisão',
       items: [
@@ -57,7 +53,6 @@ const MENU: Record<Profile, MenuGroup[]> = {
     },
   ],
   registry: [
-    HOME_GROUP,
     {
       title: 'Acompanhamento',
       items: [
@@ -69,8 +64,8 @@ const MENU: Record<Profile, MenuGroup[]> = {
     { title: 'Documentos', items: [{ to: '/registry/clearance', label: 'Nada Consta', icon: IconClearance }] },
     { title: 'Análise', items: [{ to: '/reports', label: 'Relatórios', icon: IconReports }] },
   ],
-  reception: [HOME_GROUP, { title: 'Recepção', items: [{ to: '/reception/keys', label: 'Liberação de chaves', icon: IconKey }] }],
-  management: [HOME_GROUP, { title: 'Análise', items: [{ to: '/reports', label: 'Relatórios', icon: IconReports }] }],
+  reception: [{ title: 'Recepção', items: [{ to: '/reception/keys', label: 'Liberação de chaves', icon: IconKey }] }],
+  management: [{ title: 'Análise', items: [{ to: '/reports', label: 'Relatórios', icon: IconReports }] }],
 }
 
 interface Props {

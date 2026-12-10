@@ -26,23 +26,19 @@ export function ReturnFormModal({ open, practitionerName, isSubmitting, onClose,
 
   return (
     <Modal
+      cancel={{ disabled: isSubmitting }}
       open={open}
       onClose={onClose}
       title="Devolver para correção"
       description={`${name} recebe o motivo e pode corrigir e enviar de novo.`}
       actions={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
-          </Button>
-          <Button
-            variant="delete"
-            disabled={!canConfirm}
-            onClick={() => onConfirm({ reason: reason.trim(), roomsAllowedUntil: allowRooms ? allowedUntil : null })}
-          >
-            {isSubmitting ? 'Devolvendo…' : 'Devolver ficha'}
-          </Button>
-        </>
+        <Button
+          variant="delete"
+          disabled={!canConfirm}
+          onClick={() => onConfirm({ reason: reason.trim(), roomsAllowedUntil: allowRooms ? allowedUntil : null })}
+        >
+          {isSubmitting ? 'Devolvendo…' : 'Devolver ficha'}
+        </Button>
       }
     >
       <div className="flex flex-col gap-5">

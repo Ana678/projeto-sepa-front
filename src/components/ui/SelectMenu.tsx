@@ -194,8 +194,12 @@ function SearchableSelect<T extends string>({
             onChange={(event) => setQuery(event.target.value)}
             autoComplete="off"
           />
-          <ComboboxButton className="absolute inset-y-0 right-0 flex items-center pr-2.5" aria-label="Abrir opções">
-            <Icon name="search" size={18} className="text-slate-400 dark:text-slate-500" />
+          <ComboboxButton className="group absolute inset-y-0 right-0 flex items-center pr-2" aria-label="Abrir opções">
+            <Icon
+              name="keyboard_arrow_down"
+              size={20}
+              className="text-slate-400 transition-transform group-data-open:rotate-180 dark:text-slate-500"
+            />
           </ComboboxButton>
         </div>
 

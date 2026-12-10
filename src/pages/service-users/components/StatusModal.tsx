@@ -67,23 +67,19 @@ export function StatusModal({ serviceUser, isSubmitting, onClose, onConfirm }: P
 
   return (
     <Modal
+      cancel={{ disabled: isSubmitting }}
       open={serviceUser !== null}
       onClose={onClose}
       size="lg"
       title="Situação do caso"
       description={serviceUser && `${serviceUser.name}. Cada mudança fica no histórico com a data e a observação.`}
       actions={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
-          </Button>
-          <Button
-            disabled={!canConfirm}
-            onClick={() => onConfirm({ outcome, secondOutcome: secondOutcome === NONE ? null : secondOutcome, date, note: note.trim() })}
-          >
-            {isSubmitting ? 'Registrando…' : 'Registrar mudança'}
-          </Button>
-        </>
+        <Button
+          disabled={!canConfirm}
+          onClick={() => onConfirm({ outcome, secondOutcome: secondOutcome === NONE ? null : secondOutcome, date, note: note.trim() })}
+        >
+          {isSubmitting ? 'Registrando…' : 'Registrar mudança'}
+        </Button>
       }
     >
       <div className="flex flex-col gap-6">

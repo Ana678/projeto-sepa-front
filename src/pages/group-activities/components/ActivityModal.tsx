@@ -65,20 +65,16 @@ export function ActivityModal({ open, options, isSubmitting, onClose, onConfirm 
 
   return (
     <Modal
+      cancel={{ disabled: isSubmitting }}
       open={open}
       onClose={onClose}
       size="lg"
       title="Registrar atividade"
       description="A categoria e o projeto definem em qual relatório a atividade entra."
       actions={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
-          </Button>
-          <Button disabled={!isComplete || isSubmitting} onClick={confirm}>
-            {isSubmitting ? 'Registrando…' : 'Registrar atividade'}
-          </Button>
-        </>
+        <Button disabled={!isComplete || isSubmitting} onClick={confirm}>
+          {isSubmitting ? 'Registrando…' : 'Registrar atividade'}
+        </Button>
       }
     >
       <div className="flex flex-col gap-5">
